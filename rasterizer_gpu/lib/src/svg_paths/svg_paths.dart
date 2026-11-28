@@ -289,6 +289,11 @@ class SvgPaths(
   ///   Set on the root, the default is inherited as a set width, so it's
   ///   scaled. It goes before the root's other attributes, so the root's
   ///   `style` still overrides it.
+  /// - Without a viewBox, the root gets a width and a height of 0 if it
+  ///   doesn't set them, as NanoSVG reads them. Then the scene's rect is the
+  ///   paths' bounds, as for the GPU renderers. vector_graphics_compiler
+  ///   can't parse an SVG with neither a viewBox nor a size, and makes a
+  ///   missing width or height infinite.
   /// - Clip-path attributes are removed, including those in `style`, as
   ///   NanoSVG ignores them. vector_graphics_compiler would draw a group once
   ///   per clip path when a `<clipPath>` mixes clip rules.
@@ -306,11 +311,10 @@ class SvgPaths(
       String? tag;
       if (origin == null) {
         origin = ui.Offset.zero;
-        var hasWidth = false;
+        final names = {
+          for (final attribute in event.attributes) attribute.name,
+        };
         for (final attribute in event.attributes) {
-          if (attribute.name == 'stroke-width') {
-            hasWidth = true;
-          }
           if (attribute.name != 'viewBox') {
             continue;
           }
@@ -322,12 +326,17 @@ class SvgPaths(
             );
           }
         }
-        if (!hasWidth) {
-          // Insert it right after the root's name, which follows its '<'.
+        final viewBox = names.contains('viewBox');
+        final added = [
+          if (!names.contains('stroke-width')) ' stroke-width="1"',
+          if (!viewBox && !names.contains('width')) ' width="0"',
+          if (!viewBox && !names.contains('height')) ' height="0"',
+        ];
+        if (added.isNotEmpty) {
+          // Insert them right after the root's name, which follows its '<'.
           final at = 1 + event.name.length;
           final root = svg.substring(start, stop);
-          tag =
-              '${root.substring(0, at)} stroke-width="1"${root.substring(at)}';
+          tag = '${root.substring(0, at)}${added.join()}${root.substring(at)}';
         }
       }
       if (event.attributes.any(

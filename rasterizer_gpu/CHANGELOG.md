@@ -65,6 +65,10 @@
   which is the backend of the scenes that `drawScene` takes.
 - Added `RasterizerCanvas.endRun`, which ends the current run so that what
   is then drawn straight into the wrapped canvas lands above it.
+- The canvas renderer and `SvgOutline.fromSvg` read an SVG with no viewBox
+  as the GPU renderers do: a missing width or height is 0, so the scene's
+  rect is its paths' bounds. They used to throw for an SVG with neither a
+  viewBox nor a size, and to make a missing width or height infinite.
 
 ## 0.0.1
 

@@ -74,6 +74,16 @@ void main() {
     expect(scene.rect, outline.rect);
   });
 
+  test('with neither a size nor a viewBox, its rect is the bounds too', () {
+    final outline = SvgOutline.fromSvg(
+      svg(
+        '<rect x="10" y="20" width="30" height="40" fill="#ff0000"/>',
+        root: '',
+      ),
+    );
+    expect(outline.rect, const ui.Rect.fromLTWH(10, 20, 30, 40));
+  });
+
   test("bytes that aren't an SVG throw", () {
     expect(
       () => SvgOutline.fromSvg(Uint8List.fromList(utf8.encode('nope'))),

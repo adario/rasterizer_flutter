@@ -106,6 +106,19 @@ void main() {
         '<rect x="5" y="5" width="10" height="10"/>',
         root: 'width="64" height="48"',
       ),
+      // vector_graphics_compiler needs a viewBox or a width and a height.
+      'no viewBox nor size': svg(
+        '<rect x="5" y="5" width="10" height="10"/>',
+        root: '',
+      ),
+      'no viewBox, only a width': svg(
+        '<rect x="5" y="5" width="10" height="10"/>',
+        root: 'width="64"',
+      ),
+      'no viewBox, only a height': svg(
+        '<rect x="5" y="5" width="10" height="10"/>',
+        root: 'height="48"',
+      ),
       'gradient': svg(
         '<defs><linearGradient id="g"><stop offset="0" stop-color="red"/><stop offset="1" stop-color="blue"/>'
         '</linearGradient></defs><rect x="10" y="10" width="80" height="20" fill="url(#g)"/>',

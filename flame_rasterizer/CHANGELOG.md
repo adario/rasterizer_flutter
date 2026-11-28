@@ -22,6 +22,10 @@
   `WidgetComponent` paints nothing there once the renderer is ready, and
   gets no taps: Flame paints widgets only into the game's own canvas. Such a
   game now prints a debug warning when one is mounted.
+- A `RasterizerSvg` with neither a viewBox nor a size loads on the web,
+  draws into snapshots and after a fallback to the canvas renderer, and has
+  an `outline` for an `SvgHitbox`, with its paths' bounds as its rect. These
+  used to throw, or draw nothing.
 
 ## 0.0.1
 
