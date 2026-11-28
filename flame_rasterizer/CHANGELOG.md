@@ -31,6 +31,9 @@
   paths as `RasterizerSvgComponent` does.
 - `RasterizerPolygonsComponent` documents that it ignores paint layers, and
   prints a debug warning the first time a component has some.
+- `RasterizerPathComponent` takes Flame's `polygons:`, so components of one
+  path can share the work of sampling it into polygons, which for a complex
+  path costs most of the component's construction.
 
 ## 0.0.1
 

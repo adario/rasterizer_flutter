@@ -136,6 +136,9 @@ class MyGame extends FlameGame with HasRasterizer {
   - Its `maxSize` is the largest size, in device pixels, at which the game draws its path's longer side, as for
     `RasterizerSvg.load`: the path's longer side times its scale, the camera's largest zoom and the device pixel ratio.
   - Its path must not change: the GPU renderers flatten it once (see rasterizer_gpu's README, Paths).
+  - Sampling its polygons can cost more than the rest of its construction, up to milliseconds for a complex path.
+    Components of one path share that work when each gets the same path and `polygons: polygons`, from one
+    `polygons = path.toPolygons()`.
   - Components made with the same `Path` object share an import while they draw it for the same renderer, with the
     same `maxSize`, glow and paint layers. Without paint layers, their paints must also match in the fields that draw
     as a layer's. So make a shape's components from one path, size them with `scale`, and they cost one import.

@@ -21,7 +21,11 @@ import 'package:rasterizer_gpu/rasterizer_gpu.dart';
 /// ([HasRasterizer.rasterizerGpu]). Each frame then draws that import under
 /// the component's transform, with its [paint] applied over it, as a
 /// [RasterizerSvgComponent] does. Its polygons and [containsPoint] are those
-/// of [PathComponent].
+/// of [PathComponent]. Sampling the path into polygons can cost more than
+/// the rest of the component's construction, so components of one path can
+/// share that work: sample the path once with `path.toPolygons()`, and pass
+/// the result as `polygons` to each component, along with the same path (see
+/// [PathComponent.new]).
 ///
 /// So, unlike a [PathComponent], it applies its [paint] even when it has
 /// paint layers. The paint's opacity fades each layer. The filters that
@@ -75,6 +79,7 @@ class RasterizerPathComponent({
   super.sampling,
   super.tolerance,
   super.filter,
+  super.polygons,
   double? maxSize,
   RasterizerGlow? glow,
   super.position,

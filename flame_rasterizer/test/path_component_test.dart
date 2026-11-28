@@ -14,6 +14,7 @@ import 'dart:typed_data';
 import 'dart:ui';
 
 import 'package:flame/components.dart';
+import 'package:flame/extensions.dart';
 import 'package:flame/game.dart';
 import 'package:flame/rendering.dart' show hueRotationMatrix;
 import 'package:flame_rasterizer/flame_rasterizer.dart';
@@ -654,5 +655,28 @@ void main() {
     expect(path.polygons, hasLength(1));
     expect(path.containsLocalPoint(Vector2(5, 5)), isTrue);
     expect(path.containsLocalPoint(Vector2(12, 5)), isFalse);
+  });
+
+  test('it takes polygons already sampled, as PathComponent does', () {
+    final square = Path()..addRect(const Rect.fromLTWH(5, 5, 10, 10));
+    final first = RasterizerPathComponent(path: square);
+    final shared = RasterizerPathComponent(
+      path: square,
+      polygons: square.toPolygons(),
+    );
+    expect(shared.polygons, first.polygons);
+    // Taken as they are, not sampled from the path: a triangle over the
+    // square's top left half.
+    final triangle = RasterizerPathComponent(
+      path: square,
+      polygons: [
+        [Vector2(5, 5), Vector2(5, 15), Vector2(15, 5)],
+      ],
+    );
+    expect(triangle.polygons, [
+      [Vector2.zero(), Vector2(0, 10), Vector2(10, 0)],
+    ]);
+    expect(triangle.containsLocalPoint(Vector2(2, 2)), isTrue);
+    expect(triangle.containsLocalPoint(Vector2(8, 8)), isFalse);
   });
 }
