@@ -1473,6 +1473,23 @@ void main() {
     await tester.pumpWidget(const SizedBox());
   });
 
+  testWidgets('a shot that passes an enemy and the far end in one frame '
+      'destroys the enemy', (tester) async {
+    final game = await playing(tester);
+    final climber = ClimberComponent(lane: 5, depth: Tube.depth);
+    game.shooter.addEnemy(climber);
+    await tester.pump(const Duration(milliseconds: 16));
+    // Farther from the climber than a hit, and past the far end after a long
+    // frame.
+    game.shooter.fire(5, climber.depth - 2 * ShooterMode.hitWindow);
+    await tester.pump(const Duration(milliseconds: 50));
+    // The hit counts in the next frame, before things move again.
+    await tester.pump(const Duration(milliseconds: 16));
+    expect(game.shooter.enemies, isNot(contains(climber)));
+    expect(game.shooter.shots, isEmpty);
+    await tester.pumpWidget(const SizedBox());
+  });
+
   testWidgets('a zapper flashes white, then its pulse draws a bolt down its '
       'lane, a new path each frame, and destroys the ship there', (
     tester,

@@ -1,9 +1,14 @@
+import 'dart:math' as math;
+
 import 'package:flame_rasterizer_example/stories/games/tube_shooter/components/lane_component.dart';
 import 'package:flame_rasterizer_example/stories/games/tube_shooter/shapes.dart';
 import 'package:flame_rasterizer_example/stories/games/tube_shooter/tube.dart';
 
 /// A shot from the ship, which flies down its lane and disappears at the far
 /// end.
+///
+/// It stops at the far end for its next move, as the game meets it with what
+/// it passed only after the move.
 class ShotComponent({
   required super.lane,
   required super.depth,
@@ -16,10 +21,11 @@ class ShotComponent({
 
   @override
   void move(double dt) {
-    depth += dt * Tube.depth / crossTime;
     if (depth >= Tube.depth) {
       shooter.discard(this);
+      return;
     }
+    depth = math.min(depth + dt * Tube.depth / crossTime, Tube.depth);
   }
 }
 
