@@ -63,6 +63,8 @@
   whatever the GPU.
 - Added `RasterizerCanvas.backend`, the backend of the frame it draws into,
   which is the backend of the scenes that `drawScene` takes.
+- Added `RasterizerCanvas.endRun`, which ends the current run so that what
+  is then drawn straight into the wrapped canvas lands above it.
 
 ## 0.0.1
 

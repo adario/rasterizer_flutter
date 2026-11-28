@@ -1,12 +1,13 @@
 import 'dart:math' as math;
 import 'dart:ui';
 
-import 'package:flame/components.dart' show World;
+import 'package:flame/components.dart' show WidgetComponent, World;
 import 'package:flame/game.dart';
 import 'package:flame_rasterizer/src/internal.dart';
 import 'package:flame_rasterizer/src/rasterizer_path_component.dart';
 import 'package:flame_rasterizer/src/rasterizer_polygons_component.dart';
 import 'package:flame_rasterizer/src/rasterizer_svg.dart' show RasterizerSvg;
+import 'package:flame_rasterizer/src/rasterizer_widget_component.dart';
 import 'package:flame_rasterizer/src/shared_scenes.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart' show MediaQuery;
@@ -207,6 +208,30 @@ mixin HasRasterizer<W extends World> on FlameGame<W> {
   void onMount() {
     _removed = false;
     super.onMount();
+  }
+
+  // Whether it warned that a WidgetComponent paints nothing once the renderer
+  // is ready.
+  bool _warnedOfWidgets = false;
+
+  // Flame calls it when a WidgetComponent is mounted.
+  @override
+  void registerWidgetComponent(WidgetComponent component) {
+    // Not in release builds, whose users can't act on it.
+    if (component is! RasterizerWidgetComponent &&
+        !_warnedOfWidgets &&
+        !kReleaseMode) {
+      _warnedOfWidgets = true;
+      debugPrint(
+        'flame_rasterizer: a WidgetComponent paints nothing in a game with '
+        'HasRasterizer once its renderer is ready; use a '
+        'RasterizerWidgetComponent instead',
+      );
+    }
+    // Flame marks it internal, but it's the only call where the game sees each
+    // WidgetComponent as it's mounted.
+    // ignore: invalid_use_of_internal_member
+    super.registerWidgetComponent(component);
   }
 
   @override

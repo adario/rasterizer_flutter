@@ -66,4 +66,5 @@ export 'src/rasterizer_path_component.dart' show RasterizerPathComponent;
 export 'src/rasterizer_polygons_component.dart';
 export 'src/rasterizer_svg.dart';
 export 'src/rasterizer_svg_component.dart';
+export 'src/rasterizer_widget_component.dart';
 export 'src/svg_hitbox.dart';

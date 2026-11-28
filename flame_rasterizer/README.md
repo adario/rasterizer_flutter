@@ -161,6 +161,9 @@ class MyGame extends FlameGame with HasRasterizer {
   `separate: true`, the mesh renderer fills each polygon on its own instead of filling their union. That's much faster,
   but where polygons overlap, the overlap shows through an opacity (see rasterizer_gpu's README, Paths). Components made
   with the same polygons share one import.
+- **`RasterizerWidgetComponent`** is a Flame `WidgetComponent` that also paints its widget in a game with
+  `HasRasterizer`. Flame paints a widget only into the game's own canvas, so once the renderer is ready, a plain
+  `WidgetComponent` paints nothing and gets no taps. Like any other draw, the widget ends the run.
 - **Runs** split only where the game draws something else between vector components, such as a sprite, text, or a path
   component drawn with `Canvas.drawPath`. A clip or a layer (`saveLayer`) between them splits them too, and so do paints
   that differ by more than opacity, tint and hue. Transforms don't split runs. So give vector components a priority

@@ -17,6 +17,11 @@
   for the GPU renderer draw an import made for the canvas renderer, and path
   and polygons components import their shapes again for it. They used to
   throw at every frame.
+- Added `RasterizerWidgetComponent`, a Flame `WidgetComponent` that also
+  paints its widget in a game with `HasRasterizer`. A plain
+  `WidgetComponent` paints nothing there once the renderer is ready, and
+  gets no taps: Flame paints widgets only into the game's own canvas. Such a
+  game now prints a debug warning when one is mounted.
 
 ## 0.0.1
 

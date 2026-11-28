@@ -158,6 +158,13 @@ class RasterizerCanvas() implements ui.Canvas {
     _pty = (b * tx - a * ty) * s;
   }
 
+  /// Ends the current run, and draws the runs that ended into [canvas].
+  ///
+  /// Whatever is then drawn straight into [canvas] lands above them, and
+  /// below the scenes drawn next. Every draw call other than [drawScene]
+  /// does this itself.
+  void endRun() => _endRun();
+
   /// Ends the frame's last run, so the frame is ready to render.
   ///
   /// It drops runs still waiting for an invertible transform, as they'd cover
