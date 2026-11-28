@@ -739,10 +739,10 @@ abstract class TubeHost({
 
   /// Handles a key.
   ///
-  /// At READY, any key except a modifier ends the wait. Enter ends the wait
-  /// when the game is over, and otherwise calls [onEnter]. The keys that move
-  /// the ship or fire count as held while they're down. This ignores all
-  /// other keys.
+  /// At READY, any key except a modifier ends the wait, and does nothing
+  /// else. Enter ends the wait when the game is over, and otherwise calls
+  /// [onEnter]. The keys that move the ship or fire count as held while
+  /// they're down, from a press after READY. This ignores all other keys.
   @override
   KeyEventResult onKeyEvent(
     KeyEvent event,
