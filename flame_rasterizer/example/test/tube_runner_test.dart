@@ -499,6 +499,28 @@ void main() {
     await tester.pumpWidget(const SizedBox());
   });
 
+  testWidgets('the ship speeds up no more once it would fly past the '
+      'farthest ring over a flash, and enemies still come', (tester) async {
+    await tester.pumpWidget(_story(SvgRenderer.rasterizerCanvas));
+    final game = await _gameOf(tester);
+    final runner = game.runner..spawning = false;
+    await tester.sendKeyEvent(LogicalKeyboardKey.space);
+    // Far more kills than it takes, from the top flight speed, to fly past
+    // the last ring over a flash.
+    for (var i = 0; i < 200; i++) {
+      runner
+        ..addEnemy(EnemyKind.climber, 0)
+        ..destroyEnemy(runner.enemies.single);
+    }
+    expect(
+      runner.speed * RunnerEnemyComponent.flashTime,
+      EndlessTube.ahead - EndlessTube.ringSpacing,
+    );
+    runner.addEnemy(EnemyKind.climber, 0);
+    await tester.pump(const Duration(milliseconds: 16));
+    await tester.pumpWidget(const SizedBox());
+  });
+
   testWidgets('a shot goes once the tube bends it out of sight, and hits '
       "nothing that doesn't show", (tester) async {
     await tester.pumpWidget(_story(SvgRenderer.rasterizerCanvas));

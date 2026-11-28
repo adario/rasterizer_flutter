@@ -144,8 +144,15 @@ class RunnerMode({
   double get flightSpeed => gameRef.flightSpeed;
 
   /// How much faster the ship flies for each enemy its shots destroyed, as a
-  /// fraction of [flightSpeed], until the ship is lost.
+  /// fraction of [flightSpeed], until the ship is lost, up to [topSpeed].
   static const speedUp = 0.05;
+
+  /// The fastest the ship flies, in tube units a second: over an enemy's
+  /// [RunnerEnemyComponent.flashTime], it flies no farther than the farthest
+  /// ring across the tube, so it reaches each enemy after its flash ends.
+  static const topSpeed =
+      (EndlessTube.ahead - EndlessTube.ringSpacing) /
+      RunnerEnemyComponent.flashTime;
 
   /// How many of the first enemies are seeders.
   static const firstSeeders = 2;
@@ -308,7 +315,7 @@ class RunnerMode({
   int _kills = 0;
 
   /// How fast the ship flies now, in tube units a second.
-  double get speed => flightSpeed * (1 + speedUp * _kills);
+  double get speed => math.min(flightSpeed * (1 + speedUp * _kills), topSpeed);
 
   /// How long after an enemy the next one comes, at the ship's [speed].
   ///

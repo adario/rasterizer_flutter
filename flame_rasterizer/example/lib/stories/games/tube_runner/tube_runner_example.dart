@@ -96,18 +96,19 @@ abstract class TubeRunnerExample({
     READY shows until a tap or a key starts the game. The first enemy comes
     3 seconds later, and the next ones every 4 seconds. Each enemy that the
     ship's shots destroy makes the ship fly faster, by 5% of its first speed,
-    until the ship is lost. The enemies then come more often, so that they
-    stay as far apart along the tube. After each READY, the first two
-    enemies are seeders. After them, each enemy's kind is picked at random
-    among the five, never the same kind twice in a row, except for seeders.
-    Each enemy comes on a lane picked at random. For 2 seconds, its lane
-    flashes in the enemy's colour and fades back; in the ship's lane, the
-    enemy's colour adds to the ship's. The lane, a seeder's spike and the
-    enemy glow as they flash: the mesh renderer draws the glow with
-    RasterizerGlow, and the other renderers draw wider, see-through copies
-    of them instead. The enemy starts just beyond where the bending tube
-    hides its lane, so that it comes into sight as the flash ends, or at the
-    farthest ring across the tube if the lane shows that far.
+    until the ship is lost, and up to the speed at which it flies the length
+    of the tube ahead over an enemy's flash. The enemies then come more
+    often, so that they stay as far apart along the tube. After each READY,
+    the first two enemies are seeders. After them, each enemy's kind is
+    picked at random among the five, never the same kind twice in a row,
+    except for seeders. Each enemy comes on a lane picked at random. For 2
+    seconds, its lane flashes in the enemy's colour and fades back; in the
+    ship's lane, the enemy's colour adds to the ship's. The lane, a seeder's
+    spike and the enemy glow as they flash: the mesh renderer draws the glow
+    with RasterizerGlow, and the other renderers draw wider, see-through
+    copies of them instead. The enemy starts just beyond where the bending
+    tube hides its lane, so that it comes into sight as the flash ends, or at
+    the farthest ring across the tube if the lane shows that far.
 
     Enemies climb their lanes toward the ship, and disappear when they pass
     it. A seeder lays a spike behind it, which disappears when all of it has
