@@ -1454,6 +1454,25 @@ void main() {
     await tester.pumpWidget(const SizedBox());
   });
 
+  testWidgets('a shot that passes a seeder at its spike in one frame '
+      'destroys the seeder, not the spike', (tester) async {
+    final game = await playing(tester);
+    final seeder = SeederComponent(lane: 5, depth: Tube.depth);
+    game.shooter.addEnemy(seeder);
+    await pumpFrames(tester, 45);
+    expect(game.shooter.spikes.tipOf(5), seeder.depth);
+    // Farther from the seeder than a hit, and past it after a long frame.
+    game.shooter.fire(5, seeder.depth - 2 * ShooterMode.hitWindow);
+    await tester.pump(const Duration(milliseconds: 50));
+    final length = game.shooter.spikes.lengths[5];
+    // The hit counts in the next frame, before things move again.
+    await tester.pump(const Duration(milliseconds: 16));
+    expect(game.shooter.enemies, isNot(contains(seeder)));
+    expect(game.shooter.shots, isEmpty);
+    expect(game.shooter.spikes.lengths[5], greaterThanOrEqualTo(length));
+    await tester.pumpWidget(const SizedBox());
+  });
+
   testWidgets('a zapper flashes white, then its pulse draws a bolt down its '
       'lane, a new path each frame, and destroys the ship there', (
     tester,

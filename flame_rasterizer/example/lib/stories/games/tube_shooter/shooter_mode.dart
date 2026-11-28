@@ -549,35 +549,42 @@ class ShooterMode({
   /// Resolves the hits between things in the same lane that [_meet].
   ///
   /// The ship's shots shorten spikes and destroy enemies' shots and the
-  /// enemies that can be shot. Each of these destroys the ship in its lane:
-  /// an enemy's shot at the rim, an enemy in the way its kind does, and a
-  /// spike during the drop.
+  /// enemies that can be shot. A shot that reaches a spike's tip and meets an
+  /// enemy or an enemy's shot no farther down hits that instead, as a seeder
+  /// sits at its spike's tip. Each of these destroys the ship in its lane: an
+  /// enemy's shot at the rim, an enemy in the way its kind does, and a spike
+  /// during the drop.
   void _collide() {
     for (final shot in [...shots]) {
+      final enemyShot = enemyShots
+          .where((other) => other.lane == shot.lane && _meet(shot, other))
+          .firstOrNull;
+      final enemy = enemyShot != null
+          ? null
+          : enemies
+                .where(
+                  (other) =>
+                      other.canBeShot &&
+                      other.currentLane == shot.lane &&
+                      _meet(shot, other),
+                )
+                .firstOrNull;
+      final met = enemyShot ?? enemy;
       final tip = spikes.tipOf(shot.lane);
-      if (tip != null && shot.depth >= tip) {
+      if (tip != null &&
+          shot.depth >= tip &&
+          (met == null || met.depth > tip)) {
         spikes.shorten(shot.lane, spikeHit);
         gameRef.score += spikeScore;
         gameRef.play(Sound.spike);
         discard(shot);
         continue;
       }
-      final enemyShot = enemyShots
-          .where((other) => other.lane == shot.lane && _meet(shot, other))
-          .firstOrNull;
       if (enemyShot != null) {
         discard(enemyShot);
         discard(shot);
         continue;
       }
-      final enemy = enemies
-          .where(
-            (other) =>
-                other.canBeShot &&
-                other.currentLane == shot.lane &&
-                _meet(shot, other),
-          )
-          .firstOrNull;
       if (enemy != null) {
         discard(shot);
         destroy(enemy);
