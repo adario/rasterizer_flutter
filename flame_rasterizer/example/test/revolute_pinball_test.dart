@@ -305,6 +305,90 @@ void main() {
     await tester.pumpWidget(const SizedBox());
   });
 
+  testWidgets("a rebuilt table's bucket goes on counting the bodies that "
+      'counted in the one it replaces', (tester) async {
+    tester.view
+      ..physicalSize = const Size(1000, 600)
+      ..devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    final game = await pumpGame(tester);
+    final right = partsOf<BucketComponent>(game).last;
+    final ball = Ball(
+      right.inner.center.toVector2(),
+      Vector2.zero(),
+      radius: 1,
+      color: ExampleColors.slate,
+    );
+    game.addBody(ball);
+    await pumpFrames(tester, 70);
+    expect(right.counts(ball), isTrue);
+    // It rocks in the bucket's bottom for a while before it scores.
+    expect(game.score, 0);
+    tester.view.physicalSize = const Size(1100, 660);
+    await pumpFrames(tester, 10);
+    final rebuilt = partsOf<BucketComponent>(game).last;
+    expect(rebuilt, isNot(same(right)));
+    // Sooner than a body counts once it comes in.
+    expect(rebuilt.counts(ball), isTrue);
+    expect(game.score, 0);
+    for (var i = 0; i < 600 && game.score == 0; i++) {
+      await pumpFrames(tester, 1);
+    }
+    expect(game.score, greaterThan(0));
+    await tester.pumpWidget(const SizedBox());
+  });
+
+  testWidgets("a rebuilt table's bucket goes on emptying where the one it "
+      'replaces left off', (tester) async {
+    tester.view
+      ..physicalSize = const Size(1000, 600)
+      ..devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    final game = await pumpGame(tester);
+    final left = partsOf<BucketComponent>(game).first;
+    // Two balls of a quarter of the left bucket's area each fill it.
+    final inner = left.inner;
+    final rx = inner.width / 2;
+    final ry = math.min(rx, inner.height);
+    final area = inner.width * (inner.height - ry) + math.pi * rx * ry / 2;
+    final radius = math.sqrt(area / 4 / math.pi);
+    final balls = [
+      for (final side in [-1, 1])
+        Ball(
+          inner.center.toVector2() + Vector2(side * 1.1 * radius, 0),
+          Vector2.zero(),
+          radius: radius,
+          color: ExampleColors.slate,
+        ),
+    ];
+    balls.forEach(game.addBody);
+    for (var i = 0; i < 600 && !left.full; i++) {
+      await pumpFrames(tester, 1);
+    }
+    expect(left.full, isTrue);
+    expect(left.level, 1);
+    // Two seconds into emptying.
+    await pumpFrames(tester, 125);
+    // Larger, so that the balls fit the new bucket too.
+    tester.view.physicalSize = const Size(1100, 660);
+    await pumpFrames(tester, 10);
+    final rebuilt = partsOf<BucketComponent>(game).first;
+    expect(rebuilt, isNot(same(left)));
+    expect(rebuilt.full, isTrue);
+    expect(rebuilt.level, 1);
+    expect(balls.every(rebuilt.empties), isTrue);
+    // Emptying takes 5 s in all, from when it began.
+    var frames = 135;
+    for (; frames < 400 && rebuilt.full; frames++) {
+      await pumpFrames(tester, 1);
+    }
+    expect(frames * 0.016, closeTo(5, 0.05));
+    expect(game.balls, isNot(contains(anyOf(balls))));
+    // Emptied, as its level counted only the bodies it emptied.
+    expect(rebuilt.level, 0);
+    await tester.pumpWidget(const SizedBox());
+  });
+
   testWidgets('drained energy ends the game, and a key starts a new one', (
     tester,
   ) async {

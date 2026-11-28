@@ -145,6 +145,22 @@ class BucketComponent(final Rect inner)
   /// Whether [level] still includes the bodies it's emptying.
   var _stale = false;
 
+  /// Goes on from where [other], if given, left off, for a rebuilt table
+  /// whose bodies moved from [other] into it: with its bodies, its level,
+  /// and the bodies it was emptying, which shrink on and go.
+  void takeOver(BucketComponent? other) {
+    if (other == null) {
+      return;
+    }
+    _inside = {...other._inside};
+    _still = {...other._still};
+    _arrivals.addAll(other._arrivals);
+    _emptying.addAll(other._emptying);
+    _emptyClock = other._emptyClock;
+    _level = other._level;
+    _stale = other._stale;
+  }
+
   /// The texts above and below it.
   final _texts = <bool, VectorTextComponent>{};
 

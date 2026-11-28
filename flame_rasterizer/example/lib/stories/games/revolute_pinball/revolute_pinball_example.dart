@@ -574,7 +574,7 @@ abstract class RevolutePinballExample({
         from: wheel ?? _wheel?.snapshot,
       ),
       ..._buckets = [
-        for (final side in [-1, 1])
+        for (final (i, side) in [-1, 1].indexed)
           BucketComponent(
             Rect.fromCenter(
               center: Offset(
@@ -584,7 +584,7 @@ abstract class RevolutePinballExample({
               width: bucketWidth,
               height: bucketHeight,
             ),
-          ),
+          )..takeOver(_buckets.elementAtOrNull(i)),
       ],
     ]);
     _table?.next = table;
