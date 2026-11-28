@@ -88,11 +88,13 @@ mixin HasRasterizer<W extends World> on FlameGame<W> {
   /// The renderer, or null until it's ready.
   RasterizerRenderer? get rasterizer => _renderer;
 
-  /// The last frame drawn, with its runs, entries, timings and atlas pages.
+  /// The last frame drawn, with its runs, entries, timings and atlas pages,
+  /// or null until the renderer has drawn one.
   ///
   /// The renderer reuses one frame object, so during the game's render this
-  /// is the frame in progress. It stays valid until the next frame begins,
-  /// and is null after the game is removed.
+  /// is the frame in progress, except during the first frame's render, when
+  /// it's still null. It stays valid until the next frame begins, and is null
+  /// after the game is removed.
   RasterizerFrame? get rasterizerFrame => _lastFrame;
   RasterizerFrame? _lastFrame;
 

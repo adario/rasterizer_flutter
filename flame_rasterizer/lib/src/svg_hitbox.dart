@@ -46,8 +46,8 @@ import 'package:rasterizer_gpu/rasterizer_gpu.dart';
 /// transforms only the bounds' 4 corners. [PathHitbox] transforms all the
 /// polygons' vertices instead. The box is just as tight, except while the
 /// hitbox is rotated by an angle that isn't a multiple of 90 degrees. The
-/// hitbox transforms its polygons only when its box overlaps another
-/// hitbox's.
+/// hitbox transforms its polygons only when they're needed: when its box
+/// overlaps another hitbox's, and for hit tests and rays.
 class SvgHitbox(
   /// The SVG outline that the hitbox is made from.
   final SvgOutline outline, {
