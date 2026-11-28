@@ -372,15 +372,15 @@ void main() {
     await tester.pumpWidget(const SizedBox());
   });
 
-  testWidgets('a resize builds the table again, for the new size', (
-    tester,
-  ) async {
+  testWidgets('a resize builds the table again, for the new size, '
+      'with as many Forge2D bodies', (tester) async {
     tester.view
       ..physicalSize = const Size(1200, 800)
       ..devicePixelRatio = 1;
     addTearDown(tester.view.reset);
     final game = await pumpGame(tester);
     final before = partsOf<FlipperComponent>(game).first.body.position.x;
+    final bodies = game.world.bodies.length;
     // Narrower than the widest table, so that its width changes.
     tester.view.physicalSize = const Size(700, 800);
     await pumpFrames(tester, 10);
@@ -389,6 +389,7 @@ void main() {
     expect(partsOf<BucketComponent>(game), hasLength(2));
     expect(partsOf<CircleShuffler>(game), hasLength(1));
     expect(flippers.first.body.position.x, isNot(closeTo(before, 0.1)));
+    expect(game.world.bodies, hasLength(bodies));
     await tester.pumpWidget(const SizedBox());
   });
 

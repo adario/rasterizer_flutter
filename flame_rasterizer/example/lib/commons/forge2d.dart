@@ -973,6 +973,9 @@ class CircleShuffler(
 
   late final RevoluteJoint _joint;
 
+  /// The empty static body that [_joint] pins the wheel to.
+  late final Body _ground;
+
   /// The speed that the motor heads for.
   late double _targetSpeed = from?.targetSpeed ?? _speed;
 
@@ -1052,11 +1055,11 @@ class CircleShuffler(
     }
     // The joint pins the wheel to an empty static body, which acts as its
     // ground.
-    final ground = world.createBody(BodyDef());
+    _ground = world.createBody(BodyDef());
     _joint = world.physicsWorld.createRevoluteJoint(
       RevoluteJointDef(
         bodyA: body,
-        bodyB: ground,
+        bodyB: _ground,
         localAnchorB: body.position.clone(),
         motorSpeed: _motorSpeed,
         maxMotorTorque: 1000000,
@@ -1064,6 +1067,15 @@ class CircleShuffler(
       ),
     );
     return body..goOnFrom(from?.body);
+  }
+
+  @override
+  void onRemove() {
+    // Whenever Forge2D destroys the body, and with it the joint.
+    if (!world.isRemoving || world.destroyBodiesOnRemove) {
+      world.destroyBody(_ground);
+    }
+    super.onRemove();
   }
 }
 

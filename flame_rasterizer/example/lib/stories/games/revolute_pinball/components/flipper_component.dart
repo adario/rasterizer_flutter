@@ -87,6 +87,9 @@ class FlipperComponent(
   final _holders = <Object>{};
   late final RevoluteJoint _joint;
 
+  /// The empty static body that [_joint] pins it to.
+  late final Body _ground;
+
   /// The bodies touching it.
   final touching = <Body>{};
 
@@ -193,9 +196,10 @@ class FlipperComponent(
       (inertia + body.mass * body.localCenterOfMass.length2) / inertia,
     );
     const up = _upAngle + _reboundAngle;
+    _ground = world.createBody(BodyDef());
     _joint = world.physicsWorld.createRevoluteJoint(
       RevoluteJointDef(
-        bodyA: world.createBody(BodyDef()),
+        bodyA: _ground,
         bodyB: body,
         localAnchorA: _pivot.clone(),
         enableLimit: true,
@@ -207,5 +211,14 @@ class FlipperComponent(
       ),
     );
     return body;
+  }
+
+  @override
+  void onRemove() {
+    // Whenever Forge2D destroys the body, and with it the joint.
+    if (!world.isRemoving || world.destroyBodiesOnRemove) {
+      world.destroyBody(_ground);
+    }
+    super.onRemove();
   }
 }
