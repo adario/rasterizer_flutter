@@ -410,6 +410,31 @@ void main() {
     game.onRemove();
   });
 
+  test("into a picture of its own, a layer's own filter applies under its "
+      "paint's tint", () async {
+    final green = Paint()
+      ..color = _red
+      ..colorFilter = const ColorFilter.mode(
+        Color(0xff00ff00),
+        BlendMode.srcIn,
+      );
+    final layered = _path(paintLayers: [green])
+      ..tint(_blue.withValues(alpha: 0.5));
+    final game = await _game([layered]);
+    await _render(game);
+    final pixels = await _picture(
+      (canvas) => layered.render(canvas..translate(15, 15)),
+    );
+    // Half the layer's green, half the tint's blue.
+    expect(_pixel(pixels, 20, 20), [
+      0,
+      closeTo(128, 1),
+      closeTo(128, 1),
+      255,
+    ]);
+    game.onRemove();
+  });
+
   test("before the game's renderer is ready, it draws nothing", () async {
     final path = _path();
     final game = _Game()..onGameResize(Vector2.all(_size.toDouble()));

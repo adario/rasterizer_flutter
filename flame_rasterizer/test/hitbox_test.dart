@@ -34,6 +34,15 @@ final _triangle = _bytes(
   'viewBox="0 0 10 10"><path d="M0 0 L10 0 L0 10 Z" fill="#ff0000"/></svg>',
 );
 
+// A filled bump, a cubic curve over the bottom of its 10 × 10 viewBox. Its
+// path's bounds take in the curve's control points, at the top, but the
+// curve itself reaches only a quarter of the way up.
+final _bump = _bytes(
+  '<svg xmlns="http://www.w3.org/2000/svg" width="10" height="10" '
+  'viewBox="0 0 10 10"><path d="M0 10 C0 0 10 0 10 10 Z" fill="#ff0000"/> '
+  '</svg>',
+);
+
 // A filled circle and a filled bar side by side in a 10 × 10 viewBox.
 final _circleAndBar = _bytes(
   '<svg xmlns="http://www.w3.org/2000/svg" width="10" height="10" '
@@ -186,10 +195,10 @@ void main() {
   );
 
   test(
-    "its aabb is its bounds' corners mapped by absolutePositionOf, under any "
-    'chain of transforms',
+    "its aabb is its polygons' bounds' corners mapped by absolutePositionOf, "
+    'moved out, under any chain of transforms',
     () async {
-      final svg = RasterizerSvg.fromBytes(_triangle);
+      final svg = RasterizerSvg.fromBytes(_bump);
       final hitbox = SvgHitbox(svg.outline, size: Vector2(20, 10));
       final inner = RasterizerSvgComponent(
         svg: svg,
@@ -206,21 +215,31 @@ void main() {
         ],
       );
       await _mounted([outer]);
-      final bounds = Rect.fromPoints(
-        Offset.zero,
-        Offset(hitbox.size.x, hitbox.size.y),
+      final vertices = hitbox.polygons.expand((p) => p);
+      final bounds = Rect.fromLTRB(
+        vertices.map((v) => v.x).reduce(math.min),
+        vertices.map((v) => v.y).reduce(math.min),
+        vertices.map((v) => v.x).reduce(math.max),
+        vertices.map((v) => v.y).reduce(math.max),
       );
+      // They're well inside the box of the hitbox's size, which takes in the
+      // curve's control points.
+      expect(bounds.top, greaterThan(hitbox.size.y / 5));
       final random = math.Random(1);
       double next(double from, double to) =>
           from + (to - from) * random.nextDouble();
       for (var i = 0; i < 200; i++) {
+        // Every 4th time, both turn by right angles, where the box is tight
+        // around the polygons.
+        final right = i % 4 == 0;
+        double angle() => right ? random.nextInt(4) * pi / 2 : next(-pi, pi);
         inner
           ..position.setValues(next(-50, 50), next(-50, 50))
-          ..angle = next(-pi, pi)
+          ..angle = angle()
           ..scale.setValues(next(-2, 2), next(-2, 2));
         outer
           ..position.setValues(next(-300, 300), next(-300, 300))
-          ..angle = next(-pi, pi)
+          ..angle = angle()
           ..scale.setValues(next(-3, 3), next(-3, 3));
         final corners = [
           for (final corner in [
@@ -241,6 +260,13 @@ void main() {
         expect(min.y, closeTo(ys.reduce(math.min), tolerance), reason: '$i');
         expect(max.x, closeTo(xs.reduce(math.max), tolerance), reason: '$i');
         expect(max.y, closeTo(ys.reduce(math.max), tolerance), reason: '$i');
+        // Moved out past the polygons as Flame transforms them, as points on
+        // a box's edges count as outside it.
+        final polygons = _bounds(hitbox);
+        expect(min.x, lessThan(polygons.left), reason: '$i');
+        expect(min.y, lessThan(polygons.top), reason: '$i');
+        expect(max.x, greaterThan(polygons.right), reason: '$i');
+        expect(max.y, greaterThan(polygons.bottom), reason: '$i');
       }
       svg.dispose();
     },

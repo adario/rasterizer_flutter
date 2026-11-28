@@ -141,15 +141,28 @@ void main() {
   test("its removal, or its game's, frees its import", () async {
     final removed = _polygons();
     final kept = _polygons(color: _blue);
-    final game = await _game([removed, kept]);
+    var game = await _game([removed, kept]);
     await _render(game);
-    expect(removed.debugScene, isNotNull);
+    final scene = removed.debugScene;
+    final keptScene = kept.debugScene;
+    expect(scene, isNotNull);
     removed.removeFromParent();
     game.update(0);
-    expect(removed.debugScene, isNull);
-    expect(kept.debugScene, isNotNull);
+    expect(kept.debugScene, same(keptScene));
+    // Freed, so another component drawn as the removed one imports again.
+    final again = _polygons();
+    game.world.add(again);
+    game.update(0);
+    await _render(game);
+    expect(again.debugScene, isNotNull);
+    expect(again.debugScene, isNot(same(scene)));
     game.onRemove();
-    expect(kept.debugScene, isNull);
+    final blue = _polygons(color: _blue);
+    game = await _game([blue]);
+    await _render(game);
+    expect(blue.debugScene, isNotNull);
+    expect(blue.debugScene, isNot(same(keptScene)));
+    game.onRemove();
   });
 
   test('outside a game with HasRasterizer, it draws with drawPath', () async {

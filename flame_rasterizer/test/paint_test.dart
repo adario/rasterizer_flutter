@@ -131,8 +131,18 @@ void main() {
 
     test('components tinted and hued by effects share a run', () async {
       final (:game, component: a) = await mounted();
-      final b = RasterizerSvgComponent(svg: _svg, size: Vector2.all(10));
-      final c = RasterizerSvgComponent(svg: _svg, size: Vector2.all(10));
+      // Over a, which fills the frame: b at the bottom left, c at the top
+      // right.
+      final b = RasterizerSvgComponent(
+        svg: _svg,
+        position: Vector2(0, 20),
+        size: Vector2.all(10),
+      );
+      final c = RasterizerSvgComponent(
+        svg: _svg,
+        position: Vector2(20, 0),
+        size: Vector2.all(10),
+      );
       game.world.addAll([b, c]);
       await game.ready();
       a.add(
@@ -153,12 +163,25 @@ void main() {
       await game.ready();
       game.update(0.5);
       expect(c.paint.colorFilter, isNotNull);
-      final (runCount: runs, pixels: _) = await _frame((canvas) {
+      final (runCount: runs, :pixels) = await _frame((canvas) {
         for (final component in [a, b, c]) {
           component.renderTree(canvas);
         }
       });
       expect(runs, 1);
+      // Each keeps its own tint or hue in the shared run: it draws as it
+      // does alone, not in the SVG's red.
+      for (final (:component, :x, :y) in [
+        (component: a, x: 35, y: 35),
+        (component: b, x: 5, y: 25),
+        (component: c, x: 25, y: 5),
+      ]) {
+        final (runCount: _, pixels: alone) = await _frame(
+          component.renderTree,
+        );
+        expect(_pixel(alone, x, y), isNot([255, 0, 0, 255]));
+        expect(_pixel(pixels, x, y), _pixel(alone, x, y));
+      }
     });
 
     test('a HueEffect shifts its hue', () async {
