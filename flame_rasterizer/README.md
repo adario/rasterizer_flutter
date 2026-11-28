@@ -121,7 +121,8 @@ class MyGame extends FlameGame with HasRasterizer {
     pixels would get. Components that differ only by them share a run too, so tinting many costs next to nothing.
   - `RasterizerSvgComponent` makes those filters with `RasterizerColorTransform`, the only filters flame_rasterizer can
     read back. Another paint can take one too, such as a greyscale matrix:
-    `paint.colorFilter = RasterizerColorTransform.matrix(…)!.filter`.
+    `paint.colorFilter = RasterizerColorTransform.matrix(…)!.filter`. A component of your own with `HasPaint` that draws
+    with `svg.render` makes its tint and hue the same way with the `ColorTransformEffects` mixin.
   - A matrix's results, such as a hue's, are clamped per path. Along the antialiased edges between paths, that differs
     from a sprite by up to 40/255, for a hue of 2 radians. A tint is exact.
   - The paint's other fields apply to the run's image, as to a sprite: other color filters (such as `modulate`, which
@@ -160,7 +161,8 @@ class MyGame extends FlameGame with HasRasterizer {
   hit-test polygons, as Flame's `PathComponent` does. Its size is the size of the polygons' bounds. With
   `separate: true`, the mesh renderer fills each polygon on its own instead of filling their union. That's much faster,
   but where polygons overlap, the overlap shows through an opacity (see rasterizer_gpu's README, Paths). Components made
-  with the same polygons share one import.
+  with the same polygons share one import. It draws with its paint alone and ignores paint layers, with a debug warning:
+  for layers, draw the polygons' `path` with a `RasterizerPathComponent`.
 - **`RasterizerWidgetComponent`** is a Flame `WidgetComponent` that also paints its widget in a game with
   `HasRasterizer`. Flame paints a widget only into the game's own canvas, so once the renderer is ready, a plain
   `WidgetComponent` paints nothing and gets no taps. Like any other draw, the widget ends the run.

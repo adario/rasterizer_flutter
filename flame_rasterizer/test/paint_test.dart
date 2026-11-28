@@ -11,6 +11,7 @@ import 'dart:convert';
 import 'dart:typed_data';
 import 'dart:ui';
 
+import 'package:flame/components.dart';
 import 'package:flame/effects.dart';
 import 'package:flame/game.dart';
 import 'package:flame_rasterizer/flame_rasterizer.dart';
@@ -55,6 +56,18 @@ List<int> _pixel(Uint8List pixels, int x, int y) {
 
 Paint _faded(double opacity, [Color color = const Color(0xffffffff)]) =>
     Paint()..color = color.withValues(alpha: opacity);
+
+// A component of a game's own that draws an SVG with its paint, tinted and
+// hued as RasterizerSvgComponent is.
+class _Own({required this.svg})
+    extends PositionComponent
+    with HasPaint, ColorTransformEffects {
+  final RasterizerSvg svg;
+
+  @override
+  void render(Canvas canvas) =>
+      svg.render(canvas, Vector2.all(10), overridePaint: paint);
+}
 
 // Records its paint's filter each time onChanged is called.
 class _Changes({super.svg}) extends RasterizerSvgComponent {
@@ -182,6 +195,14 @@ void main() {
         expect(_pixel(alone, x, y), isNot([255, 0, 0, 255]));
         expect(_pixel(pixels, x, y), _pixel(alone, x, y));
       }
+    });
+
+    test('a component of its own with ColorTransformEffects makes filters '
+        'that RasterizerCanvas reads back', () async {
+      final own = _Own(svg: _svg)..tint(const Color(0xff0000ff));
+      expect(RasterizerColorTransform.of(own.paint.colorFilter!), isNotNull);
+      own.hue = 1;
+      expect(RasterizerColorTransform.of(own.paint.colorFilter!), isNotNull);
     });
 
     test('a HueEffect shifts its hue', () async {

@@ -26,6 +26,11 @@
   draws into snapshots and after a fallback to the canvas renderer, and has
   an `outline` for an `SvgHitbox`, with its paths' bounds as its rect. These
   used to throw, or draw nothing.
+- `ColorTransformEffects` is exported, so a component of your own with
+  `HasPaint` that draws with `RasterizerSvg.render` can tint and hue its
+  paths as `RasterizerSvgComponent` does.
+- `RasterizerPolygonsComponent` documents that it ignores paint layers, and
+  prints a debug warning the first time a component has some.
 
 ## 0.0.1
 

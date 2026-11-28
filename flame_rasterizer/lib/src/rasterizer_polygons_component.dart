@@ -28,6 +28,10 @@ import 'package:rasterizer_gpu/rasterizer_gpu.dart';
 /// [OpacityEffect], [ColorEffect], [HueEffect] and `tint` don't make it
 /// import the polygons again.
 ///
+/// It draws with its [paint] alone and ignores [paintLayers], with a debug
+/// warning the first time a component has some. For paint layers, draw
+/// [RasterizerPolygons.path] with a [RasterizerPathComponent].
+///
 /// With [separate], the mesh renderer fills each polygon on its own. That's
 /// much faster for many polygons, but overlapping polygons show through each
 /// other when faded (see [RasterizerScene.fromPolygons]).
@@ -94,6 +98,9 @@ class RasterizerPolygonsComponent({
 
   SharedScene? _shared;
 
+  // Whether a component warned that it ignores its paint layers.
+  static bool _warnedOfLayers = false;
+
   // The paint fields, glow and backend of its last import, or of its last
   // failed attempt to import. Null before it's first drawn.
   PaintFields? _fields;
@@ -124,6 +131,15 @@ class RasterizerPolygonsComponent({
 
   @override
   void render(Canvas canvas) {
+    // Not in release builds, whose users can't act on it.
+    if (!kReleaseMode && !_warnedOfLayers && hasPaintLayers) {
+      _warnedOfLayers = true;
+      debugPrint(
+        'flame_rasterizer: a RasterizerPolygonsComponent ignores its paint '
+        "layers; draw the polygons' path with a RasterizerPathComponent "
+        'instead',
+      );
+    }
     if (canvas is RasterizerCanvas || identical(canvas, unreadyCanvas)) {
       final scene = _currentScene(canvas);
       if (scene != null) {

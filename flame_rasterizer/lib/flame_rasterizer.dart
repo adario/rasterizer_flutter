@@ -61,6 +61,7 @@ export 'package:rasterizer_gpu/rasterizer_gpu.dart'
         RasterizerSupport,
         SvgOutline;
 
+export 'src/color_transform_effects.dart';
 export 'src/has_rasterizer.dart';
 export 'src/rasterizer_path_component.dart' show RasterizerPathComponent;
 export 'src/rasterizer_polygons_component.dart';

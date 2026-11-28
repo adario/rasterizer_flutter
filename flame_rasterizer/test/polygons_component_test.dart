@@ -7,7 +7,7 @@
 // the size of the polygons' bounds. Components made with the same polygons
 // share an import, and removing them, or their game, frees it. Outside a
 // game with HasRasterizer, the component draws the polygons' path with
-// drawPath.
+// drawPath. It ignores paint layers, with a warning.
 
 import 'dart:typed_data';
 import 'dart:ui';
@@ -15,6 +15,7 @@ import 'dart:ui';
 import 'package:flame/components.dart';
 import 'package:flame/game.dart';
 import 'package:flame_rasterizer/flame_rasterizer.dart';
+import 'package:flutter/foundation.dart' show debugPrint;
 import 'package:flutter_test/flutter_test.dart';
 
 const _size = 40;
@@ -105,6 +106,26 @@ void main() {
     expect((game as HasRasterizer).rasterizerFrame!.runs, hasLength(1));
     expect(polygons.debugScene!.backend, RasterizerBackend.canvas);
     expect(polygons.debugScene!.pathCount, 1);
+    game.onRemove();
+  });
+
+  test('it ignores paint layers, and warns once', () async {
+    final messages = <String?>[];
+    final print = debugPrint;
+    debugPrint = (message, {wrapWidth}) => messages.add(message);
+    addTearDown(() => debugPrint = print);
+    final layered = [
+      for (var i = 0; i < 2; i++)
+        _polygons()..paintLayers = [Paint()..color = _blue],
+    ];
+    final game = await _game(layered);
+    await _render(game);
+    final pixels = await _render(game);
+    expect(_pixel(pixels, 12, 20), [255, 0, 0, 255]);
+    expect(
+      messages.where((m) => m!.contains('ignores its paint layers')),
+      hasLength(1),
+    );
     game.onRemove();
   });
 
