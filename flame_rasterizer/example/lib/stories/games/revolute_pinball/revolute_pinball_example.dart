@@ -483,7 +483,8 @@ abstract class RevolutePinballExample({
   final _tableSize = Vector2.zero();
 
   /// Rebuilds the walls, the guides, the flippers, the wheel and the buckets
-  /// for the arena's size. The wheel continues from [wheel], if given.
+  /// for the arena's size. The wheel continues from [wheel], if given, or
+  /// else from the wheel it replaces.
   void _buildTable({WheelSnapshot? wheel}) {
     _tableSize.setFrom(size);
     final a = _arena;
@@ -559,7 +560,7 @@ abstract class RevolutePinballExample({
         Vector2(0, bucketBottom + (a.height > a.width ? wheelReach : 0)),
         scale: wheelReach / CircleShuffler.reach,
         color: ExampleColors.dynamicColor(0),
-        from: wheel,
+        from: wheel ?? _wheel?.snapshot,
       ),
       ..._buckets = [
         for (final side in [-1, 1])

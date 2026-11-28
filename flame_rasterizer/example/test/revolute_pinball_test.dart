@@ -393,6 +393,38 @@ void main() {
     await tester.pumpWidget(const SizedBox());
   });
 
+  testWidgets("a rebuilt table's wheel goes on turning around as it was, at "
+      'its new center', (tester) async {
+    tester.view
+      ..physicalSize = const Size(1200, 800)
+      ..devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    final game = await pumpGame(tester);
+    final wheel = partsOf<CircleShuffler>(game).single..reverse();
+    await pumpFrames(tester, 2);
+    final turning = wheel.snapshot;
+    expect(wheel.reversing, isTrue);
+    // Shorter, so that the wheel's center moves.
+    tester.view.physicalSize = const Size(1200, 600);
+    CircleShuffler? rebuilt;
+    for (var i = 0; i < 10 && rebuilt == null; i++) {
+      await tester.pump(const Duration(milliseconds: 16));
+      rebuilt = partsOf<CircleShuffler>(
+        game,
+      ).where((other) => other != wheel && other.isLoaded).firstOrNull;
+    }
+    // From its first frame, it turns around its new center.
+    final first = rebuilt!.body.position.clone();
+    expect(first.y, isNot(closeTo(turning.body.position.y, 0.1)));
+    await pumpFrames(tester, 10);
+    expect(partsOf<CircleShuffler>(game).single, same(rebuilt));
+    expect(rebuilt.body.position.distanceTo(first), lessThan(0.1));
+    expect(rebuilt.reversing, isTrue);
+    expect(rebuilt.snapshot.targetSpeed, turning.targetSpeed);
+    expect(rebuilt.snapshot.motorSpeed, lessThan(turning.motorSpeed));
+    await tester.pumpWidget(const SizedBox());
+  });
+
   testWidgets('on a phone, it zooms out, and the HUD sits below the table', (
     tester,
   ) async {

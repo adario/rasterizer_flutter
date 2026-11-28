@@ -925,10 +925,12 @@ class SvgBody(
   }
 }
 
-/// What a [CircleShuffler] in a game with another renderer continues from:
-/// its body, its motor's speed and the speed that the motor heads for.
+/// What a [CircleShuffler] in a game with another renderer, or on a rebuilt
+/// table, continues from: its body, the center that the body turns around,
+/// its motor's speed and the speed that the motor heads for.
 typedef WheelSnapshot = ({
   BodySnapshot body,
+  Vector2 center,
   double motorSpeed,
   double targetSpeed,
 });
@@ -986,6 +988,7 @@ class CircleShuffler(
   /// What it continues from in a game with another renderer.
   WheelSnapshot get snapshot => (
     body: body.snapshot,
+    center: _position.clone(),
     motorSpeed: _motorSpeed,
     targetSpeed: _targetSpeed,
   );
@@ -1066,7 +1069,19 @@ class CircleShuffler(
         enableMotor: true,
       ),
     );
-    return body..goOnFrom(from?.body);
+    // Moved as far as its center, when a rebuilt table moved that.
+    final last = from;
+    return body..goOnFrom(
+      last == null || last.center == _position
+          ? last?.body
+          : (
+              position: last.body.position - last.center + _position,
+              rotation: last.body.rotation,
+              linearVelocity: last.body.linearVelocity,
+              angularVelocity: last.body.angularVelocity,
+              isAwake: last.body.isAwake,
+            ),
+    );
   }
 
   @override
