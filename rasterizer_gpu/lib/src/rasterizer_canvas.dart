@@ -94,6 +94,10 @@ class RasterizerCanvas() implements ui.Canvas {
   /// The canvas that it wraps, as of [begin].
   ui.Canvas get canvas => _canvas;
 
+  /// The backend of the frame it draws into, as of [begin]: the backend of
+  /// the scenes that [drawScene] takes.
+  RasterizerBackend get backend => _frame.backend;
+
   /// How many runs the frame has so far.
   int get runCount => _runCount;
   int _runCount = 0;

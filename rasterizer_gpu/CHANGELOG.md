@@ -61,6 +61,8 @@
   that NanoSVG would parse, so it checks the GPU alone. Under such a locale,
   the self-tests it replaces failed, so the canvas renderer drew on Linux
   whatever the GPU.
+- Added `RasterizerCanvas.backend`, the backend of the frame it draws into,
+  which is the backend of the scenes that `drawScene` takes.
 
 ## 0.0.1
 

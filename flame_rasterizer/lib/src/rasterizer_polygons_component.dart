@@ -94,10 +94,11 @@ class RasterizerPolygonsComponent({
 
   SharedScene? _shared;
 
-  // The paint fields and glow of its last import, or of its last failed
-  // attempt to import. Null before it's first drawn.
+  // The paint fields, glow and backend of its last import, or of its last
+  // failed attempt to import. Null before it's first drawn.
   PaintFields? _fields;
   RasterizerGlow? _glow;
+  RasterizerBackend? _backend;
 
   // Imports that no component uses any more. The next update frees them,
   // after the frames that drew them have rendered.
@@ -124,7 +125,7 @@ class RasterizerPolygonsComponent({
   @override
   void render(Canvas canvas) {
     if (canvas is RasterizerCanvas || identical(canvas, unreadyCanvas)) {
-      final scene = _currentScene();
+      final scene = _currentScene(canvas);
       if (scene != null) {
         if (canvas is RasterizerCanvas) {
           canvas.drawScene(
@@ -148,33 +149,40 @@ class RasterizerPolygonsComponent({
       ..restore();
   }
 
-  /// Returns its import for its current paint and [glow], and imports the
-  /// polygons again if either changed.
+  /// Returns its import for its current paint and [glow], to draw into
+  /// [canvas], and imports the polygons again if they or the backend to
+  /// import for (see [backendFor]) changed.
   ///
   /// Returns null outside a game with [HasRasterizer], or if it can't import
   /// its paint.
-  RasterizerScene? _currentScene() {
+  RasterizerScene? _currentScene(Canvas canvas) {
     final gpu = _gpu;
     if (gpu == null) {
       return null;
     }
+    final backend = backendFor(gpu, canvas);
     final fields = _fields;
-    if (fields == null || !fields.matches(paint) || glow != _glow) {
+    if (fields == null ||
+        !fields.matches(paint) ||
+        glow != _glow ||
+        backend != _backend) {
       // Set first, so that it doesn't retry a failed import every frame.
       _fields = PaintFields(paint, layerOnly: true);
       _glow = glow;
+      _backend = backend;
       _release();
       final layer = layerOf(paint);
       if (RasterizerScene.canDraw(layer)) {
         _shared = acquireScene(
           polygons,
           gpu,
+          backend,
           maxSize,
           glow,
           [layer],
           () => RasterizerScene.fromPolygons(
             [(polygons: polygons, paint: layer)],
-            gpu: gpu,
+            backend: backend,
             maxSize: maxSize,
             glow: glow,
             separate: separate,

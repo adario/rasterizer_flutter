@@ -7,7 +7,8 @@
 // alpha fades each path, and the paint's other fields apply in a layer. An
 // SVG imported for a GPU renderer is imported for the canvas renderer the
 // first time. Into the game's own canvas, before its renderer is ready, the
-// SVG still draws nothing.
+// SVG still draws nothing. The canvas renderer draws an SVG imported for a GPU
+// renderer the same way, as after a GPU renderer timed out.
 
 import 'dart:convert';
 import 'dart:typed_data';
@@ -137,4 +138,23 @@ void main() {
     game.onRemove();
     svg.dispose();
   });
+
+  test(
+    'the canvas renderer draws an SVG imported for the mesh renderer',
+    () async {
+      final svg = RasterizerSvg.debugFromBytes(_square, RasterizerBackend.mesh);
+      final game = _Game()..onGameResize(Vector2.all(_size.toDouble()));
+      game.add(RasterizerSvgComponent(svg: svg, size: Vector2.all(10)));
+      await game.onLoad();
+      // ignore: invalid_use_of_internal_member
+      game.mount();
+      game.update(0);
+      expect((await game.rasterizerReady).backend, RasterizerBackend.canvas);
+      final pixels = await _picture(game.render);
+      expect(_pixel(pixels, 5, 5), _red);
+      expect(_pixel(pixels, 15, 15), _clear);
+      game.onRemove();
+      svg.dispose();
+    },
+  );
 }

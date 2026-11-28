@@ -14,12 +14,12 @@ import 'package:rasterizer_gpu/rasterizer_gpu.dart';
 ///
 /// [load] and [RasterizerSvg.fromBytes] import the SVG: they make its
 /// [scene] for the GPU renderer `gpu` when that renderer is supported, or
-/// else for the canvas renderer ([RasterizerGpuBackend.backend]). The game
-/// must still use that renderer when components draw the SVG, so the game's
+/// else for the canvas renderer ([RasterizerGpuBackend.backend]). The game's
 /// [HasRasterizer.rasterizerGpu] must be `gpu`.
 ///
 /// The SVG also keeps its bytes, so that it can parse its paths for dart:ui
-/// if it's drawn into a picture of its own (see [render]).
+/// if it's drawn into a picture of its own, or by a game whose renderer is
+/// the canvas renderer after all (see [render]).
 class RasterizerSvg._(
   final Uint8List _bytes,
 
@@ -109,7 +109,7 @@ class RasterizerSvg._(
 
   // The SVG imported for the canvas renderer when [scene] is for another
   // renderer. It's made the first time the SVG is drawn into a picture of its
-  // own, and is null if that import failed.
+  // own or into a canvas renderer's frame, and is null if that import failed.
   RasterizerScene? _paths;
   bool _parsedPaths = false;
 
@@ -135,10 +135,14 @@ class RasterizerSvg._(
   /// renderer's frame. Drawn into any other canvas, such as the picture of a
   /// `Snapshot`, a camera post process or a Flame `Layer`, it draws its paths
   /// with dart:ui as rasterizer_gpu's canvas renderer does, inside a canvas
-  /// layer that applies the paint's other fields. Unless [scene] is for the
-  /// canvas renderer, the first such draw also imports the SVG for the canvas
-  /// renderer, which parses its paths in Dart. In the game's own canvas,
+  /// layer that applies the paint's other fields. In the game's own canvas,
   /// before the game's renderer is ready, the SVG draws nothing.
+  ///
+  /// Unless [scene] is for the canvas renderer, those other canvases need an
+  /// import of the SVG for the canvas renderer. So does a game whose renderer
+  /// is the canvas renderer after all, such as after its GPU renderer timed
+  /// out while compiling its shaders. The first draw that needs that import
+  /// makes it, which parses the SVG's paths in Dart.
   void render(Canvas canvas, Vector2 drawnSize, {Paint? overridePaint}) {
     final r = rect;
     if (r.isEmpty) {
@@ -152,8 +156,14 @@ class RasterizerSvg._(
       }
       return;
     }
+    final drawn = canvas.backend == RasterizerBackend.canvas
+        ? _pathScene()
+        : scene;
+    if (drawn == null) {
+      return;
+    }
     canvas.drawScene(
-      scene,
+      drawn,
       sx,
       0,
       0,
@@ -203,9 +213,9 @@ class RasterizerSvg._(
         // Not in release builds, whose users can't act on it.
         if (!kReleaseMode) {
           debugPrint(
-            "flame_rasterizer: a RasterizerSvg drawn into a canvas that isn't "
-            "a game's RasterizerCanvas, such as a snapshot's or a post "
-            "process's, couldn't be parsed for dart:ui, so it isn't drawn "
+            'flame_rasterizer: a RasterizerSvg drawn with dart:ui, as into a '
+            "snapshot's or a post process's canvas or by the canvas "
+            "renderer, couldn't be parsed for dart:ui, so it isn't drawn "
             'there: $e',
           );
         }

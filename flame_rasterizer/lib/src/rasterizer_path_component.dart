@@ -137,8 +137,9 @@ class RasterizerPathComponent({
   // that draw as a layer's. Empty before it's first drawn.
   List<PaintFields> _fields = const [];
 
-  // The glow at the time [_fields] were set.
+  // The glow and the backend at the time [_fields] were set.
   RasterizerGlow? _glow;
+  RasterizerBackend? _backend;
 
   // Imports that no component uses any more. The next update frees them,
   // after the frames that drew them have rendered.
@@ -177,7 +178,7 @@ class RasterizerPathComponent({
       return;
     }
     if (canvas is RasterizerCanvas || identical(canvas, unreadyCanvas)) {
-      final scene = _currentScene();
+      final scene = _currentScene(canvas);
       if (scene != null) {
         if (canvas is RasterizerCanvas) {
           canvas.drawScene(
@@ -254,19 +255,22 @@ class RasterizerPathComponent({
     return _copies;
   }
 
-  /// Returns its import for its current paint layers and [glow], and imports
-  /// the path again if they changed.
+  /// Returns its import for its current paint layers and [glow], to draw
+  /// into [canvas], and imports the path again if they or the backend to
+  /// import for (see [backendFor]) changed.
   ///
   /// Returns null outside a game with [HasRasterizer], or if a layer can't be
   /// imported.
-  RasterizerScene? _currentScene() {
+  RasterizerScene? _currentScene(Canvas canvas) {
     final gpu = _gpu;
     if (gpu == null) {
       return null;
     }
+    final backend = backendFor(gpu, canvas);
     final layers = hasPaintLayers ? paintLayers : null;
     final count = layers?.length ?? 1;
-    var changed = _fields.length != count || glow != _glow;
+    var changed =
+        _fields.length != count || glow != _glow || backend != _backend;
     for (var i = 0; i < count && !changed; i++) {
       final fields = _fields[i];
       changed =
@@ -279,6 +283,7 @@ class RasterizerPathComponent({
           ? [PaintFields(paint, layerOnly: true)]
           : [for (final layer in layers) PaintFields(layer)];
       _glow = glow;
+      _backend = backend;
       _release();
       final paints = layers == null
           ? [layerOf(paint)]
@@ -287,12 +292,13 @@ class RasterizerPathComponent({
         _shared = acquireScene(
           _source,
           gpu,
+          backend,
           maxSize,
           glow,
           paints,
           () => RasterizerScene.fromPaths(
             [for (final p in paints) (path: _source, paint: p)],
-            gpu: gpu,
+            backend: backend,
             maxSize: maxSize,
             glow: glow,
           ),

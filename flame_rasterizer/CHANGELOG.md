@@ -12,6 +12,11 @@
   the canvas renderer, with a debug message. It used to draw no vector
   content at all. A renderer created while the game is removed is now
   disposed of too.
+- After a game's renderer falls back to the canvas renderer, as when its GPU
+  renderer timed out while compiling its shaders, `RasterizerSvg`s loaded
+  for the GPU renderer draw an import made for the canvas renderer, and path
+  and polygons components import their shapes again for it. They used to
+  throw at every frame.
 
 ## 0.0.1
 

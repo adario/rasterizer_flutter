@@ -30,14 +30,27 @@ void releaseScenes(Component game) {
 /// it.
 final _scenes = Expando<List<SharedScene>>('shared scenes');
 
-/// Returns an import of [source], a path or polygons, for [gpu], [maxSize],
-/// [glow], [separate] and [paints].
+/// Returns the backend to import for a game's [gpu] renderer, to draw into
+/// [canvas].
+///
+/// It's the backend of [canvas]'s frame if [canvas] is a [RasterizerCanvas].
+/// Otherwise, as before the renderer is ready, it's the backend that the
+/// renderer is expected to have: the canvas renderer's when the GPU renderer
+/// isn't supported or [RasterizerGpu.forceCanvas] is set. A frame's backend
+/// can differ from the expected one, such as after a GPU renderer timed out
+/// while compiling its shaders.
+RasterizerBackend backendFor(RasterizerBackend gpu, Canvas canvas) =>
+    canvas is RasterizerCanvas ? canvas.backend : RasterizerGpu.of(gpu).backend;
+
+/// Returns an import of [source], a path or polygons, for [gpu], [backend],
+/// [maxSize], [glow], [separate] and [paints].
 ///
 /// It returns a matching import that another component made, if there is
-/// one. Otherwise it calls [import] to make a new one.
+/// one. Otherwise it calls [import] to make a new one for [backend].
 SharedScene acquireScene(
   Object source,
   RasterizerBackend gpu,
+  RasterizerBackend backend,
   double maxSize,
   RasterizerGlow? glow,
   List<Paint> paints,
@@ -45,9 +58,6 @@ SharedScene acquireScene(
   bool separate = false,
 }) {
   final scenes = _scenes[source] ??= [];
-  // The backend that a new import would get: the canvas renderer when the
-  // GPU renderer isn't supported or RasterizerGpu.forceCanvas is set.
-  final backend = RasterizerGpu.of(gpu).backend;
   for (final shared in scenes) {
     if (shared.matches(gpu, maxSize, backend, glow, separate, paints)) {
       shared.users++;
@@ -110,9 +120,9 @@ class SharedScene(
   /// Returns whether this is the import for [gpu], [maxSize], [glow],
   /// [separate] and [paints].
   ///
-  /// [backend] is the backend that a new import for [gpu] would get. An
-  /// import made for another backend, such as one made before the GPU
-  /// renderer fell back to the canvas renderer, doesn't match.
+  /// [backend] is the backend to import for (see [backendFor]). An import
+  /// made for another backend, such as one made before the GPU renderer fell
+  /// back to the canvas renderer, doesn't match.
   bool matches(
     RasterizerBackend gpu,
     double maxSize,
