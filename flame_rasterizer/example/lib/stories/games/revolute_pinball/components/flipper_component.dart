@@ -139,6 +139,11 @@ class FlipperComponent(
   /// Releases it from all its holders.
   void releaseAll() => _holders.toList().forEach(release);
 
+  /// Takes over the holders of [other], if given, before it loads, so that
+  /// it kicks up as it loads if [other] was held.
+  void holdLike(FlipperComponent? other) =>
+      _holders.addAll(other?._holders ?? const <Object>{});
+
   /// The share of its falling speed that it bounces back up with when it lands
   /// at rest after falling faster than [_minBounce] radians a second.
   static const _bounce = 0.3;
@@ -210,6 +215,10 @@ class FlipperComponent(
         dampingRatio: _kickDamping * stiffer,
       ),
     );
+    // Held before it loaded.
+    if (_holders.isNotEmpty) {
+      _joint.springEnabled = true;
+    }
     return body;
   }
 

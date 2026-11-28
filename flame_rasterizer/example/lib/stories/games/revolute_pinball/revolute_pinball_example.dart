@@ -550,8 +550,9 @@ abstract class RevolutePinballExample({
       GuideComponent(guide),
       GuideComponent([for (final v in guide.reversed) Vector2(-v.x, v.y)]),
       ..._flippers = [
-        for (final side in [-1, 1])
-          FlipperComponent(Vector2(-side * pivot.x, pivot.y), flipper, side),
+        for (final (i, side) in [-1, 1].indexed)
+          FlipperComponent(Vector2(-side * pivot.x, pivot.y), flipper, side)
+            ..holdLike(_flippers.elementAtOrNull(i)),
       ],
       _wheel = CircleShuffler(
         // Its center is level with the buckets' bottom. On a table taller than

@@ -132,6 +132,30 @@ void main() {
     await tester.pumpWidget(const SizedBox());
   });
 
+  testWidgets('a flipper held while the table is rebuilt stays up, and falls '
+      'back once released', (tester) async {
+    tester.view
+      ..physicalSize = const Size(1200, 800)
+      ..devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    final game = await pumpGame(tester);
+    await press(tester, LogicalKeyboardKey.space);
+    final rest = partsOf<FlipperComponent>(game).first.body.angle;
+    await tester.sendKeyDownEvent(LogicalKeyboardKey.arrowLeft);
+    await pumpFrames(tester, 20);
+    final up = partsOf<FlipperComponent>(game).first.body.angle;
+    expect(up, isNot(closeTo(rest, 0.1)));
+    tester.view.physicalSize = const Size(700, 800);
+    await pumpFrames(tester, 30);
+    final [left, right] = partsOf<FlipperComponent>(game);
+    expect(left.body.angle, closeTo(up, 0.1));
+    expect(right.body.angle, closeTo(-rest, 0.1));
+    await tester.sendKeyUpEvent(LogicalKeyboardKey.arrowLeft);
+    await pumpFrames(tester, 60);
+    expect(left.body.angle, closeTo(rest, 0.1));
+    await tester.pumpWidget(const SizedBox());
+  });
+
   testWidgets("each Shift key kicks its side's flipper", (tester) async {
     final game = await pumpGame(tester);
     await press(tester, LogicalKeyboardKey.space);
