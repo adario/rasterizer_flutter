@@ -4,9 +4,10 @@
 //
 // When a component throws while the game draws its tree, the run that ended
 // before must still draw, and the frame must render. A renderer created after
-// the game is removed must be disposed of. Settings that the renderer doesn't
-// take must throw, at each frame. And the frame must be at the device pixel
-// ratio of the game's view.
+// the game is removed must be disposed of. A renderer that fails to be
+// created must fall back to the canvas renderer. Settings that the renderer
+// doesn't take must throw, at each frame. And the frame must be at the device
+// pixel ratio of the game's view.
 
 import 'dart:convert';
 import 'dart:typed_data';
@@ -38,6 +39,13 @@ class _BadSlots() extends FlameGame with HasRasterizer {
 class _BadSamples() extends FlameGame with HasRasterizer {
   @override
   int get rasterizerMeshSamples => 2;
+}
+
+// A game whose GPU renderer fails to be created, as on a driver error.
+class _Failing() extends FlameGame with HasRasterizer {
+  @override
+  Future<RasterizerRenderer> debugCreateRenderer() async =>
+      throw StateError('no pipelines');
 }
 
 class _Throwing() extends Component {
@@ -81,14 +89,31 @@ void main() {
     final renderer = await ready;
     expect(game.rasterizer, isNull);
     expect(() => renderer.beginFrame(_size, _size), throwsStateError);
-    // Drawn again, the game creates a new renderer. Removed again, it forgets
-    // its last frame.
+    // Read while the game is removed, it also gives a disposed renderer.
+    final removed = await game.rasterizerReady;
+    expect(removed, isNot(same(renderer)));
+    expect(game.rasterizer, isNull);
+    expect(() => removed.beginFrame(_size, _size), throwsStateError);
+    // Mounted and drawn again, the game creates a new renderer. Removed
+    // again, it forgets its last frame.
+    // ignore: invalid_use_of_internal_member
+    game.mount();
     game.render(Canvas(PictureRecorder()));
     expect(await game.rasterizerReady, isNot(same(renderer)));
     game.render(Canvas(PictureRecorder()));
     expect(game.rasterizerFrame, isNotNull);
     game.onRemove();
     expect(game.rasterizerFrame, isNull);
+  });
+
+  test('a renderer that fails to be created falls back to canvas', () async {
+    final game = _Failing()..onGameResize(Vector2.all(_size.toDouble()));
+    final renderer = await game.rasterizerReady;
+    expect(renderer.backend, RasterizerBackend.canvas);
+    expect(game.rasterizer, same(renderer));
+    game.render(Canvas(PictureRecorder()));
+    expect(game.rasterizerFrame, isNotNull);
+    game.onRemove();
   });
 
   test("settings the renderer can't take throw each frame", () {

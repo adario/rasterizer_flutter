@@ -98,8 +98,10 @@ mixin HasRasterizer<W extends World> on FlameGame<W> {
   /// Completes with the renderer when it can draw, which on OpenGL ES is
   /// after its shaders have compiled.
   ///
-  /// If the game is removed in the meantime, it completes with a renderer
-  /// that's already disposed of. If [rasterizerSlots] or
+  /// If creating the [rasterizerGpu] renderer fails, it completes with the
+  /// canvas renderer instead. If the game is removed in the meantime, or was
+  /// removed and isn't mounted again, it completes with a renderer that's
+  /// already disposed of. If [rasterizerSlots] or
   /// [rasterizerMeshSamples] has a value that [RasterizerRenderer.create]
   /// rejects, reading this throws an [ArgumentError] right away, and so does
   /// every frame the game draws.
@@ -130,10 +132,21 @@ mixin HasRasterizer<W extends World> on FlameGame<W> {
     }
   }
 
-  // How many times the game was removed. _create disposes of a renderer whose
-  // creation finishes after a removal, so that a game that isn't drawn
-  // doesn't keep it.
+  // How many times the game was removed, and whether it was removed and isn't
+  // mounted again. _create disposes of a renderer whose creation finishes
+  // after a removal, or while the game is removed, so that a game that isn't
+  // drawn doesn't keep it.
   int _removals = 0;
+  bool _removed = false;
+
+  /// For tests: creates the renderer as the game does, before any fallback
+  /// to the canvas renderer.
+  @visibleForTesting
+  Future<RasterizerRenderer> debugCreateRenderer() => RasterizerRenderer.create(
+    slots: rasterizerSlots,
+    gpu: rasterizerGpu,
+    meshSamples: rasterizerMeshSamples,
+  );
 
   Future<RasterizerRenderer> _create() async {
     final removals = _removals;
@@ -150,11 +163,24 @@ mixin HasRasterizer<W extends World> on FlameGame<W> {
         '), so its canvas renderer draws',
       );
     }
-    final renderer = await RasterizerRenderer.create(
-      slots: rasterizerSlots,
-      gpu: gpu,
-      meshSamples: rasterizerMeshSamples,
-    );
+    RasterizerRenderer renderer;
+    try {
+      renderer = await debugCreateRenderer();
+    } on Object catch (error) {
+      // Otherwise the game would never draw its vector content, as it would
+      // have no renderer.
+      if (!kReleaseMode) {
+        debugPrint(
+          "flame_rasterizer: rasterizer_gpu's "
+          '${gpu == RasterizerBackend.mesh ? 'mesh' : 'atlas'} renderer '
+          "couldn't be created ($error), so its canvas renderer draws",
+        );
+      }
+      renderer = await RasterizerRenderer.create(
+        slots: rasterizerSlots,
+        backend: RasterizerBackend.canvas,
+      );
+    }
     if (support == RasterizerSupport.supported &&
         state.support == RasterizerSupport.warmUpTimeout &&
         !kReleaseMode) {
@@ -168,7 +194,19 @@ mixin HasRasterizer<W extends World> on FlameGame<W> {
       renderer.dispose();
       return renderer;
     }
+    if (_removed) {
+      renderer.dispose();
+      // So that the game creates a renderer again if it's mounted again.
+      _creating = null;
+      return renderer;
+    }
     return _renderer = renderer;
+  }
+
+  @override
+  void onMount() {
+    _removed = false;
+    super.onMount();
   }
 
   @override
@@ -237,6 +275,7 @@ mixin HasRasterizer<W extends World> on FlameGame<W> {
     _lastFrame = null;
     _creating = null;
     _removals++;
+    _removed = true;
     super.onRemove();
   }
 }
