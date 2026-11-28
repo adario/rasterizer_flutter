@@ -8,7 +8,10 @@
 // SVG imported for a GPU renderer is imported for the canvas renderer the
 // first time. Into the game's own canvas, before its renderer is ready, the
 // SVG still draws nothing. The canvas renderer draws an SVG imported for a GPU
-// renderer the same way, as after a GPU renderer timed out.
+// renderer the same way, as after a GPU renderer timed out. An SVG that
+// dart:ui can't parse, though a GPU renderer's import of it worked, draws
+// nothing there, with a warning. An SVG with an empty rect adds nothing to a
+// frame.
 
 import 'dart:convert';
 import 'dart:typed_data';
@@ -17,6 +20,7 @@ import 'dart:ui';
 import 'package:flame/components.dart';
 import 'package:flame/game.dart';
 import 'package:flame_rasterizer/flame_rasterizer.dart';
+import 'package:flutter/foundation.dart' show debugPrint;
 import 'package:flutter_test/flutter_test.dart';
 
 const _size = 40;
@@ -36,6 +40,34 @@ final _overlapping = _bytes(
   '<rect width="10" height="10" fill="#ff0000"/> '
   '<rect width="5" height="10" fill="#ff0000"/></svg>',
 );
+
+// A red square, with a byte in a comment that isn't UTF-8. The GPU renderers'
+// parser skips the comment, but dart:ui's parser can't decode the SVG.
+final _undecodable = Uint8List.fromList([
+  ..._bytes(
+    '<svg xmlns="http://www.w3.org/2000/svg" width="10" height="10"><!-- ',
+  ),
+  0xff,
+  ..._bytes(' --><rect width="10" height="10" fill="#ff0000"/></svg>'),
+]);
+
+// An SVG with no paths and no size, so an empty rect.
+final _empty = _bytes(
+  '<svg xmlns="http://www.w3.org/2000/svg" width="0" height="0"/>',
+);
+
+/// Returns a game with [HasRasterizer] whose renderer is ready, with [svg]
+/// drawn 10 × 10 at its top left.
+Future<_Game> _gameWith(RasterizerSvg svg) async {
+  final game = _Game()..onGameResize(Vector2.all(_size.toDouble()));
+  game.add(RasterizerSvgComponent(svg: svg, size: Vector2.all(10)));
+  await game.onLoad();
+  // ignore: invalid_use_of_internal_member
+  game.mount();
+  game.update(0);
+  await game.rasterizerReady;
+  return game;
+}
 
 /// Returns what [draw] draws into a picture, as RGBA.
 Future<Uint8List> _picture(void Function(Canvas) draw) async {
@@ -143,13 +175,8 @@ void main() {
     'the canvas renderer draws an SVG imported for the mesh renderer',
     () async {
       final svg = RasterizerSvg.debugFromBytes(_square, RasterizerBackend.mesh);
-      final game = _Game()..onGameResize(Vector2.all(_size.toDouble()));
-      game.add(RasterizerSvgComponent(svg: svg, size: Vector2.all(10)));
-      await game.onLoad();
-      // ignore: invalid_use_of_internal_member
-      game.mount();
-      game.update(0);
-      expect((await game.rasterizerReady).backend, RasterizerBackend.canvas);
+      final game = await _gameWith(svg);
+      expect(game.rasterizer!.backend, RasterizerBackend.canvas);
       final pixels = await _picture(game.render);
       expect(_pixel(pixels, 5, 5), _red);
       expect(_pixel(pixels, 15, 15), _clear);
@@ -157,4 +184,41 @@ void main() {
       svg.dispose();
     },
   );
+
+  test("an SVG that dart:ui can't parse draws nothing with dart:ui, and warns "
+      'once', () async {
+    final messages = <String?>[];
+    final print = debugPrint;
+    debugPrint = (message, {wrapWidth}) => messages.add(message);
+    addTearDown(() => debugPrint = print);
+    final svg = RasterizerSvg.debugFromBytes(
+      _undecodable,
+      RasterizerBackend.mesh,
+    );
+    final game = await _gameWith(svg);
+    for (var i = 0; i < 2; i++) {
+      final pixels = await _picture((canvas) {
+        svg.render(canvas, Vector2.all(10));
+        game.render(canvas);
+      });
+      expect(_pixel(pixels, 5, 5), _clear);
+    }
+    expect(game.rasterizerFrame!.runs, isEmpty);
+    expect(
+      messages.where((m) => m!.contains("couldn't be parsed")),
+      hasLength(1),
+    );
+    game.onRemove();
+    svg.dispose();
+  });
+
+  test('an SVG with an empty rect adds nothing to a frame', () async {
+    final svg = RasterizerSvg.debugFromBytes(_empty, RasterizerBackend.canvas);
+    expect(svg.rect.isEmpty, isTrue);
+    final game = await _gameWith(svg);
+    await _picture(game.render);
+    expect(game.rasterizerFrame!.runs, isEmpty);
+    game.onRemove();
+    svg.dispose();
+  });
 }
