@@ -212,6 +212,14 @@ mixin HasRasterizer<W extends World> on FlameGame<W> {
     super.onMount();
   }
 
+  @override
+  void update(double dt) {
+    super.update(dt);
+    // The components removed in this update and not added again, such as to
+    // another parent, release their imports.
+    releaseRemoved();
+  }
+
   // Whether it warned that a WidgetComponent paints nothing once the renderer
   // is ready.
   bool _warnedOfWidgets = false;

@@ -64,9 +64,9 @@ import 'package:rasterizer_gpu/rasterizer_gpu.dart';
 /// layers. Without paint layers, their paints must also match in the fields
 /// that draw as a layer's. The first component imports the path. The last one
 /// to stop using the import frees it, when its layers change or when it or its
-/// game is removed. So make all the components of one shape from one path,
-/// and size them with [scale] rather than with paths of their own: they then
-/// cost one import.
+/// game is removed. Moved to another parent, a component keeps its import. So
+/// make all the components of one shape from one path, and size them with
+/// [scale] rather than with paths of their own: they then cost one import.
 ///
 /// When drawn into any canvas other than the game's [RasterizerCanvas], such
 /// as a `Snapshot`'s or a camera post process's, or outside a game with
@@ -361,19 +361,27 @@ class RasterizerPathComponent({
   /// Stops using its import, and immediately frees the imports that no other
   /// component uses.
   ///
-  /// [onRemove] and `releaseScenes` call it outside a frame, when the
-  /// component or its game is removed. If the component is drawn again, it
-  /// imports its path again.
+  /// It's called outside a frame: by `releaseRemoved` at the end of the
+  /// game's update in which the component was removed and not added again,
+  /// by `releaseScenes` when its game is removed, and by [onRemove] outside a
+  /// game with [HasRasterizer]. If the component is drawn again, it imports
+  /// its path again.
   void _releaseAll() {
     _release(now: true);
     _freeRetired();
     _fields = const [];
   }
 
+  // In a game with HasRasterizer, it keeps its import until the end of the
+  // game's update, in case it's added again, as when it's moved to another
+  // parent.
   @override
   void onRemove() {
-    _releaseAll();
-    _gpu = null;
+    if (findGame() is HasRasterizer) {
+      releaseLater(this);
+    } else {
+      _releaseAll();
+    }
     super.onRemove();
   }
 }

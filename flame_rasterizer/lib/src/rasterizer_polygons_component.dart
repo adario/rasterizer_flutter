@@ -241,19 +241,27 @@ class RasterizerPolygonsComponent({
   /// Stops using its import, and immediately frees the imports that no other
   /// component uses.
   ///
-  /// [onRemove] and `releaseScenes` call it outside a frame, when the
-  /// component or its game is removed. If the component is drawn again, it
-  /// imports its polygons again.
+  /// It's called outside a frame: by `releaseRemoved` at the end of the
+  /// game's update in which the component was removed and not added again,
+  /// by `releaseScenes` when its game is removed, and by [onRemove] outside a
+  /// game with [HasRasterizer]. If the component is drawn again, it imports
+  /// its polygons again.
   void _releaseAll() {
     _release(now: true);
     _freeRetired();
     _fields = null;
   }
 
+  // In a game with HasRasterizer, it keeps its import until the end of the
+  // game's update, in case it's added again, as when it's moved to another
+  // parent.
   @override
   void onRemove() {
-    _releaseAll();
-    _gpu = null;
+    if (findGame() is HasRasterizer) {
+      releaseLater(this);
+    } else {
+      _releaseAll();
+    }
     super.onRemove();
   }
 }

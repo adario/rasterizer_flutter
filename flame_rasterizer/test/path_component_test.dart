@@ -618,6 +618,44 @@ void main() {
     },
   );
 
+  test('moved to another parent, it keeps its import, and removed, it '
+      "frees it at the game's update, or when the game is removed", () async {
+    final moved = _path();
+    final holder = PositionComponent();
+    var game = await _game([moved, holder]);
+    await _render(game);
+    final scene = moved.debugScene;
+    expect(scene, isNotNull);
+    moved.parent = holder;
+    game.update(0);
+    expect(moved.parent, holder);
+    expect(moved.isMounted, isTrue);
+    await _render(game);
+    expect(moved.debugScene, same(scene));
+    // Removed for good, it frees its import, so another component drawn as
+    // it was imports again.
+    moved.removeFromParent();
+    game.update(0);
+    final again = _path();
+    game.world.add(again);
+    game.update(0);
+    await _render(game);
+    final second = again.debugScene;
+    expect(second, isNotNull);
+    expect(second, isNot(same(scene)));
+    // Removed, and its game removed before the game's next update.
+    again.removeFromParent();
+    game.processLifecycleEvents();
+    expect(again.isMounted, isFalse);
+    game.onRemove();
+    final third = _path();
+    game = await _game([third]);
+    await _render(game);
+    expect(third.debugScene, isNotNull);
+    expect(third.debugScene, isNot(same(second)));
+    game.onRemove();
+  });
+
   test("removing the game releases its components' scenes", () async {
     final a = _path();
     var game = await _game([a]);

@@ -16,7 +16,8 @@ void onReleaseScenes(Component component, void Function() release) =>
     _releases[component] = release;
 
 /// Releases the imports of all the components in [game]'s tree when the game
-/// is removed.
+/// is removed, and those of the components removed since the last
+/// [releaseRemoved].
 ///
 /// Flame doesn't remove a game's components when it removes the game, so the
 /// components can't release their imports themselves.
@@ -24,6 +25,38 @@ void releaseScenes(Component game) {
   for (final component in game.descendants()) {
     _releases[component]?.call();
   }
+  for (final component in _removed) {
+    _releases[component]?.call();
+  }
+  _removed.clear();
+}
+
+/// The components removed from a game with HasRasterizer that still hold
+/// their imports, until [releaseRemoved].
+final _removed = <Component>{};
+
+/// Releases [component]'s imports at the game's next [releaseRemoved], as
+/// [component] is removed, unless it's mounted again by then.
+///
+/// So a component moved to another parent, which Flame removes and adds
+/// again, keeps its imports rather than importing again.
+void releaseLater(Component component) => _removed.add(component);
+
+/// Releases the imports of the components removed since the last call that
+/// weren't mounted again.
+///
+/// A game with HasRasterizer calls it at the end of its update, once Flame
+/// has removed and added components.
+void releaseRemoved() {
+  if (_removed.isEmpty) {
+    return;
+  }
+  for (final component in _removed) {
+    if (!component.isMounted) {
+      _releases[component]?.call();
+    }
+  }
+  _removed.clear();
 }
 
 /// The imports of each path or polygons, shared by the components made with

@@ -34,6 +34,9 @@
 - `RasterizerPathComponent` takes Flame's `polygons:`, so components of one
   path can share the work of sampling it into polygons, which for a complex
   path costs most of the component's construction.
+- A path or polygons component moved to another parent keeps its import. It
+  used to free it, and import its shape again in the next frame, which for
+  a complex path with the mesh renderer can take several frames' time.
 
 ## 0.0.1
 
