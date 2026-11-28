@@ -5,6 +5,7 @@ import 'package:flame/cache.dart';
 import 'package:flame/collisions.dart';
 import 'package:flame/components.dart';
 import 'package:flame/extensions.dart';
+import 'package:flame/game.dart' show NotifyingVector2;
 import 'package:flame/geometry.dart';
 import 'package:flame_rasterizer/src/rasterizer_svg.dart';
 import 'package:flame_rasterizer/src/rasterizer_svg_component.dart';
@@ -100,10 +101,36 @@ class SvgHitbox(
   // Null while PathComponent's constructor reads [path] to sample it.
   Path? _path;
 
+  // The size of the parent, when it's a PositionComponent, which the hitbox
+  // listens to while it's mounted. A size changed in place, as a SizeEffect
+  // changes it, doesn't call onParentResize.
+  NotifyingVector2? _parentSize;
+
+  void _placeAtParentSize() => place(_parentSize!);
+
   @override
   void onParentResize(Vector2 maxSize) {
     super.onParentResize(maxSize);
-    place(maxSize);
+    // The listener has already placed it for a PositionComponent's size.
+    if (_parentSize == null) {
+      place(maxSize);
+    }
+  }
+
+  @override
+  void onMount() {
+    super.onMount();
+    final parent = this.parent;
+    if (parent is PositionComponent) {
+      _parentSize = parent.size..addListener(_placeAtParentSize);
+    }
+  }
+
+  @override
+  void onRemove() {
+    _parentSize?.removeListener(_placeAtParentSize);
+    _parentSize = null;
+    super.onRemove();
   }
 
   /// Stretches the outline's rect to [size], as [RasterizerSvgComponent] draws

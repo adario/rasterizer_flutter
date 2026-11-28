@@ -114,6 +114,12 @@ void main() {
       expect(_bounds(hitbox), const Rect.fromLTRB(18, 24, 42, 36));
       component.size = Vector2.all(20);
       expect(_bounds(hitbox), const Rect.fromLTRB(14, 24, 26, 36));
+      // Changed in place, as a SizeEffect does, which doesn't call
+      // onParentResize.
+      component.size.setValues(40, 20);
+      expect(_bounds(hitbox), const Rect.fromLTRB(18, 24, 42, 36));
+      component.size.x = 20;
+      expect(_bounds(hitbox), const Rect.fromLTRB(14, 24, 26, 36));
       svg.dispose();
     },
   );
