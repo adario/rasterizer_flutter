@@ -479,15 +479,25 @@ abstract class RevolutePinballExample({
     }
   }
 
-  /// The game's size that the table was built for.
+  /// The game's size that the table was built for, and its arena.
   final _tableSize = Vector2.zero();
+  Rect? _tableArena;
 
   /// Rebuilds the walls, the guides, the flippers, the wheel and the buckets
   /// for the arena's size. The wheel continues from [wheel], if given, or
   /// else from the wheel it replaces.
+  ///
+  /// The bodies move to the same place on the new table, in proportion to
+  /// its width and height, and the energy left stays the same.
   void _buildTable({WheelSnapshot? wheel}) {
     _tableSize.setFrom(size);
     final a = _arena;
+    if (_tableArena case final last? when last != a) {
+      _moveBodies(last, a);
+      // The energy, a share of the arena's area, stays as it was.
+      drainedArea *= a.width * a.height / (last.width * last.height);
+    }
+    _tableArena = a;
     // Sized from the smaller side, so that a wide table looks like a square
     // one.
     final small = math.min(a.width, a.height);
@@ -579,6 +589,28 @@ abstract class RevolutePinballExample({
     ]);
     _table?.next = table;
     world.add(_table = table);
+  }
+
+  /// Moves the bodies from where they are in arena [from] to the same place
+  /// in arena [to], in proportion to each side, keeping their velocities.
+  void _moveBodies(Rect from, Rect to) {
+    for (final component in [...svgBodies, ...balls]) {
+      if (!component.isLoaded) {
+        continue;
+      }
+      final body = component.body;
+      final p = body.position;
+      body
+        ..setTransform(
+          Vector2(
+            to.left + (p.x - from.left) * to.width / from.width,
+            to.top + (p.y - from.top) * to.height / from.height,
+          ),
+          body.rotation,
+        )
+        // A body at rest wakes, to fall if it no longer lies on anything.
+        ..isAwake = true;
+    }
   }
 
   var _started = false;

@@ -132,6 +132,37 @@ void main() {
     await tester.pumpWidget(const SizedBox());
   });
 
+  testWidgets('a rebuilt table moves the bodies to the same place on it, so '
+      'that none drains, and keeps the energy left', (tester) async {
+    tester.view
+      ..physicalSize = const Size(1200, 800)
+      ..devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    final game = await pumpGame(tester);
+    await press(tester, LogicalKeyboardKey.space);
+    await pumpFrames(tester, 2);
+    final bodies = bodiesOf(game);
+    game.drainedArea = 100;
+    await pumpFrames(tester, 1);
+    String energy() => textsOf(game).singleWhere((t) => t.startsWith('ENERGY'));
+    final left = energy();
+    expect(left, isNot('ENERGY 100%'));
+    BucketComponent right() =>
+        partsOf<BucketComponent>(game).singleWhere((b) => b.inner.left > 0);
+    final ball = game.balls.first;
+    ball.body
+      ..setTransform(right().inner.center.toVector2(), ball.body.rotation)
+      ..linearVelocity = Vector2.zero();
+    // Narrower than the widest table, so that the right bucket moves in.
+    tester.view.physicalSize = const Size(700, 800);
+    await pumpFrames(tester, 10);
+    expect(right().holds(ball.body.position.toOffset()), isTrue);
+    await pumpFrames(tester, 50);
+    expect(bodiesOf(game), bodies);
+    expect(energy(), left);
+    await tester.pumpWidget(const SizedBox());
+  });
+
   testWidgets('a flipper held while the table is rebuilt stays up, and falls '
       'back once released', (tester) async {
     tester.view
