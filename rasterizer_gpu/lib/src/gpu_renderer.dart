@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:io' show Platform;
 import 'dart:typed_data';
 
 import 'package:flutter_gpu/gpu.dart' as gpu;
@@ -6,6 +7,14 @@ import 'package:flutter_gpu/gpu.dart' as gpu;
 import 'core.dart' as ra;
 
 import 'package:vector_math/vector_math.dart' as vm;
+
+/// Whether the renderers write each new target texture once before its first
+/// render pass, which puts it in a defined layout for Impeller's Vulkan
+/// backend.
+///
+/// On iOS and macOS, Flutter GPU draws with Metal, which needs no such write,
+/// so they skip zeroing the whole texture. OpenGL ES keeps it.
+final bool writesNewTargets = !Platform.isIOS && !Platform.isMacOS;
 
 /// Draws the core's frames with Flutter GPU.
 ///
@@ -626,9 +635,11 @@ class GpuRenderer(
       // later ones, so they would all begin in an undefined layout otherwise.
       // The byte count comes from the texture's own size, because a format's
       // pixels may not be 4 bytes, as with wide gamut formats.
-      slot.target!.overwrite(
-        ByteData(slot.target!.getBaseMipLevelSizeInBytes()),
-      );
+      if (writesNewTargets) {
+        slot.target!.overwrite(
+          ByteData(slot.target!.getBaseMipLevelSizeInBytes()),
+        );
+      }
     }
     if (!resized && shared.accumulation?.format == accumulationFormat) {
       return;

@@ -25,6 +25,10 @@
 - The GPU renderer's depth textures are transient, so GPUs that render in
   tiles, such as Apple's and most mobile ones, keep them in tile memory
   only. That saves 5 bytes a pixel of each page on Metal.
+- On iOS and macOS, the GPU renderers no longer zero each new target
+  texture, which only Vulkan needs. Each target took milliseconds more to
+  make, and the mesh renderer makes its runs' targets again whenever the
+  viewport changes size, as while a window is resized.
 
 - The GPU renderers draw on Windows too, on Impeller's OpenGL ES through
   ANGLE, where the app's runner turns Flutter GPU on. The build hook builds

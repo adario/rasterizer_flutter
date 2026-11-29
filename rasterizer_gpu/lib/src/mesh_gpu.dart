@@ -6,6 +6,7 @@ import 'package:flutter_gpu/gpu.dart' as gpu;
 
 import '../rasterizer_gpu.dart' show RasterizerPixelSize;
 import 'core.dart' as ra;
+import 'gpu_renderer.dart' show writesNewTargets;
 
 /// A mesh's GPU buffers, uploaded once: its vertices, its indices in paint
 /// order, and its paints, as ra_mesh.glsl reads them.
@@ -259,9 +260,11 @@ class MeshGpu(gpu.ShaderLibrary library, int samples) {
     // first render pass, as GpuRenderer does with its targets. The byte count
     // comes from the texture's own size, as a format's pixels may not be 4
     // bytes.
-    target.texture!.overwrite(
-      ByteData(target.texture!.getBaseMipLevelSizeInBytes()),
-    );
+    if (writesNewTargets) {
+      target.texture!.overwrite(
+        ByteData(target.texture!.getBaseMipLevelSizeInBytes()),
+      );
+    }
     // Replace the image, as the GPU renderer does for its pages.
     target.image?.dispose();
     target.image = target.texture!.asImage();
