@@ -227,6 +227,10 @@ class CanvasRun._(final CanvasFrame _frame, @override final int index)
   final List<CanvasScene> _scenes = [];
   Float64List _ctms = Float64List(9 * 64);
   Float64List _opacities = Float64List(64);
+
+  // Whether each entry paints in the viewport and the run's clip, as
+  // [_layerBounds] found, so that [draw] doesn't work it out again.
+  Uint8List _shown = Uint8List(64);
   final List<ui.ColorFilter?> _colorFilters = [];
   int _count = 0;
   bool _placed = false;
@@ -324,6 +328,7 @@ class CanvasRun._(final CanvasFrame _frame, @override final int index)
     if (_count == _opacities.length) {
       _ctms = Float64List(_ctms.length * 2)..setAll(0, _ctms);
       _opacities = Float64List(_opacities.length * 2)..setAll(0, _opacities);
+      _shown = Uint8List(_shown.length * 2);
     }
     _opacities[_count] = opacity < 1 ? opacity : 1;
     _scenes.add(scene);
@@ -414,7 +419,11 @@ class CanvasRun._(final CanvasFrame _frame, @override final int index)
         (paint.imageFilter == null && paint.maskFilter == null);
     final m = _matrix;
     for (var i = 0; i < _count; i++) {
-      if (skips && _missesClip(_paintedInViewport(i))) {
+      // With bounds, the paint has no filters, so the entries are skipped,
+      // and _layerBounds found which.
+      if (bounds != null
+          ? _shown[i] == 0
+          : skips && _missesClip(_paintedInViewport(i))) {
         continue;
       }
       final k = 9 * i;
@@ -453,20 +462,21 @@ class CanvasRun._(final CanvasFrame _frame, @override final int index)
   /// that it draws can paint, one device pixel wider for antialiasing. For an
   /// entry with a corner behind the eye, they include the whole viewport,
   /// which the entries are clipped to. The bounds are null if [paint] has an
-  /// image or a mask filter, which can draw outside its content.
+  /// image or a mask filter, which can draw outside its content. Otherwise,
+  /// it records in [_shown] which entries paint in the viewport and the
+  /// run's clip.
   ui.Rect? _layerBounds(ui.Paint paint, double scale) {
     if (paint.imageFilter != null || paint.maskFilter != null) {
       return null;
     }
     double left = double.infinity, top = left, right = -left, bottom = -left;
     for (var i = 0; i < _count; i++) {
-      if (_scenes[i].paintedBounds.isEmpty) {
-        continue;
-      }
       // The entries that paint nothing in the viewport aren't drawn, and
       // one with NaN bounds would make the layer's bounds NaN.
       final painted = _paintedInViewport(i);
-      if (_missesClip(painted)) {
+      final shown = !_missesClip(painted);
+      _shown[i] = shown ? 1 : 0;
+      if (!shown || _scenes[i].paintedBounds.isEmpty) {
         continue;
       }
       left = min(left, painted.left);

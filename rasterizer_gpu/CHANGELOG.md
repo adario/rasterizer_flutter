@@ -20,6 +20,8 @@
   quadratically when many of its parts span the same columns, as with
   entries stacked in a column. It compared each entry with every such part,
   and now finds the ones it overlaps by binary search.
+- A canvas run drawn with a paint works out which entries paint in the
+  viewport once, instead of once for its layer's bounds and again to draw.
 
 - The GPU renderers draw on Windows too, on Impeller's OpenGL ES through
   ANGLE, where the app's runner turns Flutter GPU on. The build hook builds
