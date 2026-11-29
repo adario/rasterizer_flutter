@@ -380,7 +380,7 @@ class CanvasRun._(final CanvasFrame _frame, @override final int index)
         (paint.imageFilter == null && paint.maskFilter == null);
     final m = _matrix;
     for (var i = 0; i < _count; i++) {
-      if (skips && _missesClip(i)) {
+      if (skips && _missesClip(_paintedInViewport(i))) {
         continue;
       }
       final k = 9 * i;
@@ -416,10 +416,10 @@ class CanvasRun._(final CanvasFrame _frame, @override final int index)
   /// units of [scale] device pixels, or null for no bounds.
   ///
   /// A layer's cost grows with its area, so the bounds are what the entries
-  /// can paint, one device pixel wider for antialiasing. For an entry with a
-  /// corner behind the eye, they include the whole viewport, which the
-  /// entries are clipped to. The bounds are null if [paint] has an image or a
-  /// mask filter, which can draw outside its content.
+  /// that it draws can paint, one device pixel wider for antialiasing. For an
+  /// entry with a corner behind the eye, they include the whole viewport,
+  /// which the entries are clipped to. The bounds are null if [paint] has an
+  /// image or a mask filter, which can draw outside its content.
   ui.Rect? _layerBounds(ui.Paint paint, double scale) {
     if (paint.imageFilter != null || paint.maskFilter != null) {
       return null;
@@ -429,7 +429,12 @@ class CanvasRun._(final CanvasFrame _frame, @override final int index)
       if (_scenes[i].paintedBounds.isEmpty) {
         continue;
       }
+      // The entries that paint nothing in the viewport aren't drawn, and
+      // one with NaN bounds would make the layer's bounds NaN.
       final painted = _paintedInViewport(i);
+      if (_missesClip(painted)) {
+        continue;
+      }
       left = min(left, painted.left);
       top = min(top, painted.top);
       right = max(right, painted.right);
@@ -446,10 +451,13 @@ class CanvasRun._(final CanvasFrame _frame, @override final int index)
     );
   }
 
-  /// Returns whether entry [i] paints nothing within a device pixel of the
-  /// viewport and the run's clip, or its bounds are NaN.
-  bool _missesClip(int i) {
-    final (:left, :top, :right, :bottom) = _paintedInViewport(i);
+  /// Returns whether an entry that can paint within [painted] paints nothing
+  /// within a device pixel of the viewport and the run's clip, or whether
+  /// those bounds are NaN.
+  bool _missesClip(
+    ({double left, double top, double right, double bottom}) painted,
+  ) {
+    final (:left, :top, :right, :bottom) = painted;
     return !(right > _clip.left - 1 &&
         bottom > _clip.top - 1 &&
         left < _clip.right + 1 &&

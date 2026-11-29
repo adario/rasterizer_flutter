@@ -164,6 +164,35 @@ void main() {
     expect(bounds.bottom, closeTo(156, 1e-9));
   });
 
+  test('the layer leaves out entries that paint nothing in the viewport, '
+      'such as one with a NaN transform', () async {
+    // Entries drawn as is, a NaN one, and one wholly past the viewport.
+    List<ui.Rect?> layers(ui.Canvas canvas) {
+      final run = _renderer.beginFrame(_width, _height).addRun();
+      for (final e in _entries) {
+        run.add(_scene, e[0], e[1], e[2], e[3], e[4], e[5]);
+      }
+      run
+        ..add(_scene, double.nan, 0, 0, 1, 0, 0)
+        ..add(_scene, 1, 0, 0, 1, 500, 0)
+        ..place();
+      final spy = _LayerSpy(canvas);
+      run.draw(spy, paint: faded);
+      return spy.layers;
+    }
+
+    final bounds = layers(ui.Canvas(ui.PictureRecorder())).single!;
+    expect(bounds.left, closeTo(24, 1e-9));
+    expect(bounds.top, closeTo(34, 1e-9));
+    expect(bounds.right, closeTo(171, 1e-9));
+    expect(bounds.bottom, closeTo(156, 1e-9));
+    final actual = await _pixels(layers);
+    final expected = await _pixels(
+      (canvas) => _run().draw(canvas, paint: faded),
+    );
+    expect(actual, expected);
+  });
+
   test('the layer\'s bounds are in the canvas\'s units', () {
     final spy = _LayerSpy(ui.Canvas(ui.PictureRecorder()));
     _run().draw(spy, scale: 2, paint: faded);

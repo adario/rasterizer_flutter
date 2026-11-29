@@ -81,6 +81,10 @@
   `RasterizerCanvas`, draw on in every frame. When such runs spread over
   more pages than they'd need packed together, it used to release one of
   those pages every 120 frames, and allocate it again in the next frame.
+- The canvas renderer draws a run with a paint whose entries include one
+  with a NaN transform. Its layer's bounds used to be NaN, which threw in
+  debug builds. They now leave out the entries that paint nothing in the
+  viewport, which aren't drawn.
 
 ## 0.0.1
 
