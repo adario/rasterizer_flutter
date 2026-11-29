@@ -343,7 +343,10 @@ class _SvgPageState()
           '${_ms(values.last)}';
     }
 
-    final missed = _sweepTimings.skip(1).where((row) => row[4] > 17500).length;
+    // Ticks come at vsyncs, so one over 1.05 vsync periods after the last
+    // missed one: 17.5 ms at 60 Hz.
+    final limit = (1.05 * vsyncMicros(View.of(context))).round();
+    final missed = _sweepTimings.skip(1).where((row) => row[4] > limit).length;
     debugPrint(
       'RASTERIZER_SWEEP sweep ${_sweepTimings.length} frames, grid '
       '${widget.grid}, slots ${widget.slots}, '
@@ -351,7 +354,7 @@ class _SvgPageState()
       'useCurves ${widget.useCurves}, ${_status.split('. CPU')[0]}: '
       '${stats('cpu', 0)}; ${stats('upload', 1)}; ${stats('encode', 2)}; '
       '${stats('total', 3)}; ${stats('interval', 4)}; '
-      '$missed intervals over 17.5 ms',
+      '$missed intervals over ${(limit / 1000).toStringAsFixed(1)} ms',
     );
   }
 

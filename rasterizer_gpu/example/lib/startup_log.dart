@@ -1,11 +1,18 @@
 import 'dart:async' show Timer;
 import 'dart:developer' show Timeline;
-import 'dart:ui' show FramePhase, FrameTiming;
+import 'dart:ui' show FlutterView, FramePhase, FrameTiming;
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/scheduler.dart';
 import 'package:flutter/widgets.dart'
     show AppLifecycleListener, WidgetsFlutterBinding;
+
+/// The time between vsyncs of [view]'s display, in microseconds, or of a
+/// 60 Hz display if [view] is null or its display doesn't report a rate.
+double vsyncMicros(FlutterView? view) {
+  final rate = view?.display.refreshRate ?? 0;
+  return 1e6 / (rate > 0 ? rate : 60);
+}
 
 /// Logs the app's frames until its page has created its renderer, and for as
 /// long again after it, as a baseline.
@@ -107,6 +114,13 @@ class StartupLog._() {
     if (frames.isEmpty) {
       return 'no frames';
     }
+    // A gap over 1.5 vsync periods missed at least one vsync.
+    final limit =
+        (1.5 *
+                vsyncMicros(
+                  SchedulerBinding.instance.platformDispatcher.implicitView,
+                ))
+            .round();
     var gap = 0, missed = 0, build = 0, raster = 0;
     for (var i = 0; i < frames.length; i++) {
       build = build > frames[i].buildDuration.inMicroseconds
@@ -124,13 +138,12 @@ class StartupLog._() {
       if (g > gap) {
         gap = g;
       }
-      // A gap over 1.5 frame periods, at 60 Hz, missed at least one vsync.
-      if (g > 25000) {
+      if (g > limit) {
         missed++;
       }
     }
     return '${frames.length} frames, longest gap ${gap ~/ 1000} ms, $missed '
-        'gaps over 25 ms, '
+        'gaps over ${(limit / 1000).toStringAsFixed(1)} ms, '
         'longest build ${build ~/ 1000} ms, raster ${raster ~/ 1000} ms';
   }
 }

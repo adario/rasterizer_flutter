@@ -179,7 +179,10 @@ class _AtlasPageState()
           '${ms(values.last)}';
     }
 
-    final missed = _timings.skip(warmUp).where((row) => row[4] > 17500).length;
+    // Ticks come at vsyncs, so one over 1.05 vsync periods after the last
+    // missed one: 17.5 ms at 60 Hz.
+    final limit = (1.05 * vsyncMicros(View.of(context))).round();
+    final missed = _timings.skip(warmUp).where((row) => row[4] > limit).length;
     final paths = [
       for (var i = 0; i < widget.entries; i++)
         _scenes[_motion.svg(i)].pathCount,
@@ -192,7 +195,7 @@ class _AtlasPageState()
         '${frame.pageSizes.map((s) => '${s.width}×${s.height}').join(', ')}: '
         '${stats('cpu', 0)}; ${stats('upload', 1)}; ${stats('encode', 2)}; '
         '${stats('total', 3)}; ${stats('interval', 4)}; '
-        '$missed intervals over 17.5 ms';
+        '$missed intervals over ${(limit / 1000).toStringAsFixed(1)} ms';
     debugPrint(status);
     setState(() => _status = status);
   }
