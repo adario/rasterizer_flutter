@@ -528,14 +528,21 @@ class RasterizerPolygons(
     }
   }
 
-  /// The bounds of the vertices, or [ui.Rect.zero] if there are no polygons.
+  /// The bounds of the vertices, or [ui.Rect.zero] if there are no polygons
+  /// or a vertex isn't finite.
+  ///
+  /// Polygons with a vertex that isn't finite draw nothing, as a path with
+  /// such a point doesn't.
   late final ui.Rect bounds = () {
     if (vertices.isEmpty) {
       return ui.Rect.zero;
     }
     var left = vertices[0], right = left, top = vertices[1], bottom = top;
-    for (var i = 2; i < vertices.length; i += 2) {
+    // NaN once a coordinate is NaN or infinite.
+    var check = 0.0;
+    for (var i = 0; i < vertices.length; i += 2) {
       final x = vertices[i], y = vertices[i + 1];
+      check += x * 0 + y * 0;
       if (x < left) {
         left = x;
       } else if (x > right) {
@@ -546,6 +553,9 @@ class RasterizerPolygons(
       } else if (y > bottom) {
         bottom = y;
       }
+    }
+    if (check.isNaN) {
+      return ui.Rect.zero;
     }
     return ui.Rect.fromLTRB(left, top, right, bottom);
   }();

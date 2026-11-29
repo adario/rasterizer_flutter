@@ -641,6 +641,39 @@ void main() {
       );
     });
 
+    test('with a vertex that isn\'t finite, draw nothing on every backend', () {
+      final square = polygons([
+        [0, 0, 10, 0, 10, 10, 0, 10],
+      ]);
+      for (final bad in [double.infinity, double.nan]) {
+        final broken = polygons([
+          [bad, 0, 10, 0, 10, 10],
+          [20, 20, 30, 20, 30, 30],
+        ]);
+        expect(broken.bounds, ui.Rect.zero);
+        for (final backend in RasterizerBackend.values) {
+          final reason = '$bad ${backend.name}';
+          final scene = RasterizerScene.fromPolygons(
+            [(polygons: broken, paint: blue), (polygons: square, paint: blue)],
+            backend: backend,
+            maxSize: 512,
+          );
+          expect(scene.viewBox, square.bounds, reason: reason);
+          expect(scene.bounds, square.bounds, reason: reason);
+          if (scene is MeshScene) {
+            final mesh = scene.debugMesh!;
+            var total = 0.0;
+            for (var p = 0; p < mesh.paths.length; p++) {
+              total += area(mesh, p);
+            }
+            // The square's area alone.
+            expect(total, closeTo(100, 1e-3), reason: reason);
+          }
+          scene.dispose();
+        }
+      }
+    });
+
     test('has its bounds, and a path of its polygons', () {
       expect(shapes.bounds, const ui.Rect.fromLTRB(0, 10, 70, 120));
       expect(shapes.path.getBounds(), shapes.bounds);

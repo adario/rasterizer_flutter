@@ -85,6 +85,10 @@
   with a NaN transform. Its layer's bounds used to be NaN, which threw in
   debug builds. They now leave out the entries that paint nothing in the
   viewport, which aren't drawn.
+- `RasterizerPolygons` with a vertex that isn't finite draw nothing on every
+  renderer, as a path with such a point doesn't, and their `bounds` are
+  `Rect.zero`. The mesh renderer used to throw for an infinite vertex, and
+  the canvas scene's bounds to be infinite or to leave out a NaN vertex.
 
 ## 0.0.1
 
