@@ -729,16 +729,28 @@ abstract class RevolutePinballExample({
   /// Starts a trail behind [body]'s component, unless its last one is still
   /// going, and returns whether it did.
   bool _kicked(Body body) {
-    for (final component in [...svgBodies, ...balls]) {
+    final component = _componentOf(body);
+    if (component == null || !(_trails[component]?.over ?? true)) {
+      return false;
+    }
+    world.add(_trails[component] = TrailComponent(component));
+    return true;
+  }
+
+  /// Returns the loaded component of [svgBodies] or [balls] whose body is
+  /// [body], if any.
+  BodyComponent? _componentOf(Body body) {
+    for (final component in svgBodies) {
       if (component.isLoaded && component.body == body) {
-        if (_trails[component]?.over ?? true) {
-          world.add(_trails[component] = TrailComponent(component));
-          return true;
-        }
-        return false;
+        return component;
       }
     }
-    return false;
+    for (final component in balls) {
+      if (component.isLoaded && component.body == body) {
+        return component;
+      }
+    }
+    return null;
   }
 
   /// How long a body that hits the wheel and starts a trail brakes the wheel,
@@ -791,8 +803,11 @@ abstract class RevolutePinballExample({
       }
       return;
     }
+    // A bucket that empties removes only its own bodies, so the buckets can
+    // share the list.
+    final bodies = [...svgBodies, ...balls];
     for (final bucket in _buckets) {
-      bucket.track([...svgBodies, ...balls], dt);
+      bucket.track(bodies, dt);
     }
     if (_started && _energy < 0.005) {
       play(PinballSound.over);

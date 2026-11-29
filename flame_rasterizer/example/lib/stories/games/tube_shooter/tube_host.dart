@@ -492,13 +492,16 @@ abstract class TubeHost({
       _pathsPerSecond = _paths;
       _paths = 0;
     }
-    // A key released after a knob took the focus is no longer held.
-    final held = _heldKeys.length;
-    _heldKeys.retainWhere(
-      HardwareKeyboard.instance.physicalKeysPressed.contains,
-    );
-    if (_heldKeys.length != held) {
-      onFiringChanged();
+    // A key released after a knob took the focus is no longer held. Flutter
+    // copies the pressed keys into a new set, so only when keys are held.
+    if (_heldKeys.isNotEmpty) {
+      final held = _heldKeys.length;
+      _heldKeys.retainWhere(
+        HardwareKeyboard.instance.physicalKeysPressed.contains,
+      );
+      if (_heldKeys.length != held) {
+        onFiringChanged();
+      }
     }
     fitView();
     advance(dt * world.timeScale);

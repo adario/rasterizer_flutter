@@ -171,10 +171,15 @@ abstract class SvgShooterExample({
 
   /// The direction that the held keys move the player in: a unit vector, or
   /// zero.
+  ///
+  /// It's the same vector each time, so that it makes none per frame: the
+  /// next read changes it.
   Vector2 get keyDirection {
-    final direction = Vector2.zero();
+    final direction = _keyDirection..setZero();
     for (final key in _heldKeys) {
-      direction.add(_moveKeys[key] ?? Vector2.zero());
+      if (_moveKeys[key] case final move?) {
+        direction.add(move);
+      }
     }
     direction.clampScalar(-1, 1);
     if (direction.length2 > 1) {
@@ -182,6 +187,8 @@ abstract class SvgShooterExample({
     }
     return direction;
   }
+
+  final _keyDirection = Vector2.zero();
 
   /// The Speed knob's value. It sets the world's time scale, except while the
   /// game is over and the world stands still.

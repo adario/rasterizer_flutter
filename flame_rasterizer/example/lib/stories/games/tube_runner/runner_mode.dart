@@ -277,6 +277,11 @@ class RunnerMode({
   final _enemyShots = <RunnerEnemyShotComponent>[];
   final _blasts = <PlacedExplosionComponent>[];
 
+  /// All of these, and their marks, kept from one frame to the next for the
+  /// tube to place them.
+  final _placed = <TubePlaced>[];
+  final _marks = <TubeMark>[];
+
   /// The explosions of the enemies the ship's shots destroyed that still
   /// show.
   ///
@@ -924,19 +929,23 @@ class RunnerMode({
     _tubeBolts = bolts;
     // The explosions remove themselves when they're done.
     _blasts.removeWhere((blast) => blast.isRemoving || blast.isRemoved);
-    final placed = <TubePlaced>[
-      ..._enemies,
-      ..._shots,
-      ..._enemyShots,
-      ..._blasts,
-    ];
+    final placed = _placed
+      ..clear()
+      ..addAll(_enemies)
+      ..addAll(_shots)
+      ..addAll(_enemyShots)
+      ..addAll(_blasts);
+    final marks = _marks..clear();
+    for (final shape in placed) {
+      marks.add(shape.mark);
+    }
     final color = flasher?.kind.color ?? TubeColors.seeder;
     final quads = endlessTube.quadsAt(
       _flown,
       view,
       lane: lane,
       spikes: _spikes,
-      marks: [for (final shape in placed) shape.mark],
+      marks: marks,
       flashLane: flasher?.spawnLane,
       flashSpike: flasher is RunnerSeederComponent ? flasher.spike : null,
       halo: gameRef.rendererGlows ? null : 2 * laneGlowWidths,

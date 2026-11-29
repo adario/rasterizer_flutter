@@ -100,6 +100,11 @@ class BucketComponent(final Rect inner)
   var _inside = <BodyComponent, double>{};
   var _still = <BodyComponent, double>{};
 
+  /// The maps that [track] fills next, and swaps with [_inside] and [_still],
+  /// so that it makes no new maps.
+  var _nextInside = <BodyComponent, double>{};
+  var _nextStill = <BodyComponent, double>{};
+
   /// How many bodies counted at the last [track], or null before the first.
   int? _count;
 
@@ -187,8 +192,8 @@ class BucketComponent(final Rect inner)
   /// emptying if it's full.
   void track(Iterable<BodyComponent> bodies, double dt) {
     _empty(dt);
-    final inside = <BodyComponent, double>{};
-    final still = <BodyComponent, double>{};
+    final inside = _nextInside..clear();
+    final still = _nextStill..clear();
     for (final b in bodies) {
       if (!b.isLoaded ||
           _emptying.containsKey(b) ||
@@ -208,6 +213,8 @@ class BucketComponent(final Rect inner)
         _arrivals.add(b);
       }
     }
+    _nextInside = _inside;
+    _nextStill = _still;
     _inside = inside;
     _still = still;
     _arrivals.removeWhere((b) => !inside.containsKey(b));

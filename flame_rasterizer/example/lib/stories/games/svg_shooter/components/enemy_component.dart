@@ -176,3 +176,16 @@ class EnemyComponent(
     return true;
   }
 }
+
+/// An [SvgHitbox] that collides only with enemies, for the missiles and the
+/// player.
+///
+/// Flame's default broadphase pairs any two hitboxes, either of them active,
+/// whose bounds overlap across, and doesn't ask `onComponentTypeCheck`. So a
+/// volley's missiles would otherwise test their outlines against each other
+/// and against the player.
+class EnemyTargetHitbox(super.outline, {super.size}) extends SvgHitbox {
+  @override
+  bool possiblyIntersects(ShapeHitbox other) =>
+      other.hitboxParent is EnemyComponent && super.possiblyIntersects(other);
+}

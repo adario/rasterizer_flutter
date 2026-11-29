@@ -45,8 +45,9 @@ class StarComponent(Offset point, double eyeDistance) extends DotComponent {
     final view = gameRef.view;
     final scale = view.scaleOf(eyeDistance);
     final before = view.scaleOf(cameFrom);
-    // The streak's middle, between where it was and where it is.
-    final drawn = point * ((scale + before) / 2);
+    // The streak's middle, between where it was and where it is, as the
+    // scale it draws the point at.
+    final middle = (scale + before) / 2;
     final width =
         widthScale *
         math.min(
@@ -56,7 +57,10 @@ class StarComponent(Offset point, double eyeDistance) extends DotComponent {
     final streak = point.distance * (scale - before);
     // Round the viewport's centre, where the camera looks.
     final centre = gameRef.camera.viewfinder.position;
-    position.setValues(centre.x + drawn.dx, centre.y + drawn.dy);
+    position.setValues(
+      centre.x + point.dx * middle,
+      centre.y + point.dy * middle,
+    );
     angle = point.direction;
     // A logical pixel is a world unit at the camera's zoom of 1.
     final slow = slowLength / gameRef.camera.viewfinder.zoom;

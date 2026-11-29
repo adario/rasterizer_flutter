@@ -350,42 +350,54 @@ class EndlessTube({var TubeCourse? course}) {
     final hiders = _hiding!..reset();
     // Each ring's outline as seen from the eye: across, down and along the
     // line of sight. A lid's points come after the tube's.
-    final seen = [
-      for (final ring in _rings)
-        [
-          for (final point in hiders.points)
-            _fromEye(ring.place(point), eye, ship),
-        ],
-    ];
+    final seen = _seen;
+    while (seen.length < _rings.length) {
+      seen.add([]);
+    }
+    for (var k = 0; k < _rings.length; k++) {
+      final ring = _rings[k];
+      final outline = seen[k]..clear();
+      for (final point in hiders.points) {
+        outline.add(_fromEye(ring.place(point), eye, ship));
+      }
+    }
     // Whether the eye sees each lane's face between a ring and the next from
-    // inside the tube, by ring and lane.
-    final facing = [
-      for (var k = 0; k + 1 < _rings.length; k++)
-        [
-          for (var i = 0; i < tube.laneCount; i++)
-            tube.isOpen ||
-                _facesEye(
-                  seen[k][i],
-                  seen[k][tube.pointAfter(i)],
-                  seen[k + 1][i],
-                  turn,
-                ),
-        ],
-    ];
+    // inside the tube, ring after ring.
+    final laneCount = tube.laneCount;
+    final facing = _facing..clear();
+    for (var k = 0; k + 1 < _rings.length; k++) {
+      for (var i = 0; i < laneCount; i++) {
+        facing.add(
+          tube.isOpen ||
+              _facesEye(
+                seen[k][i],
+                seen[k][tube.pointAfter(i)],
+                seen[k + 1][i],
+                turn,
+              ),
+        );
+      }
+    }
     bool faces(int k, int lane) =>
         k >= 0 &&
-        k < facing.length &&
+        k + 1 < _rings.length &&
         lane >= 0 &&
-        lane < tube.laneCount &&
-        facing[k][lane];
-    final lines = _Lines(view);
-    final laneLines = _Lines(view);
-    final spikeLines = _Lines(view);
-    final flashLines = _Lines(view);
-    final flashSpikeLines = _Lines(view);
-    final haloLines = _Lines(view);
-    final boltLines = _Lines(view);
-    final boltHaloLines = _Lines(view);
+        lane < laneCount &&
+        facing[k * laneCount + lane];
+    final [
+      lines,
+      laneLines,
+      spikeLines,
+      flashLines,
+      flashSpikeLines,
+      haloLines,
+      boltLines,
+      boltHaloLines,
+      nextLines,
+    ] = _lines;
+    for (final kind in _lines) {
+      kind.start(view);
+    }
     final places = List<ShapePlace?>.filled(marks.length, null);
     final boltCorners = [
       for (final bolt in bolts) _boltCorners(bolt, distance, tube, random!),
@@ -418,12 +430,11 @@ class EndlessTube({var TubeCourse? course}) {
       eye,
       ship,
     );
-    final laneEdges = lane == null
-        ? const <int>{}
-        : {lane, tube.pointAfter(lane)};
-    final flashEdges = flashLane == null
-        ? const <int>{}
-        : {flashLane, tube.pointAfter(flashLane)};
+    // Whether point i of the outline is an edge of [lane], or of [flashLane].
+    final laneAfter = lane == null ? null : tube.pointAfter(lane);
+    final flashAfter = flashLane == null ? null : tube.pointAfter(flashLane);
+    bool isLaneEdge(int i) => i == lane || i == laneAfter;
+    bool isFlashEdge(int i) => i == flashLane || i == flashAfter;
     final every = (ringSpacing / step).round();
     for (var k = 0; k < _rings.length; k++) {
       final near = _rings[k].index * step;
@@ -449,10 +460,10 @@ class EndlessTube({var TubeCourse? course}) {
             final b = lineTo == 1
                 ? after[i]
                 : _lerp(outline[i], after[i], lineTo);
-            if (flashEdges.contains(i)) {
+            if (isFlashEdge(i)) {
               addFlash(flashLines, a, b);
             } else {
-              (laneEdges.contains(i) ? laneLines : lines).add(
+              (isLaneEdge(i) ? laneLines : lines).add(
                 a,
                 b,
                 hiders: hiders,
@@ -532,7 +543,6 @@ class EndlessTube({var TubeCourse? course}) {
         }
       }
     }
-    final nextLines = _Lines(view);
     if (next != null) {
       // The next tube goes straight on from the last ring, as the axis is
       // past its course there.
@@ -748,14 +758,12 @@ class EndlessTube({var TubeCourse? course}) {
     final laneAhead = onMiddle ? ahead : seenAt(at + _look, laneMiddle);
     final corner = seenAt(at, tube.points[lane]);
     final nextCorner = seenAt(at, tube.points[tube.pointAfter(lane)]);
-    if ([
-      middle,
-      ahead,
-      laneAt,
-      laneAhead,
-      corner,
-      nextCorner,
-    ].any((p) => p.z < TubeView.near)) {
+    if (middle.z < TubeView.near ||
+        ahead.z < TubeView.near ||
+        laneAt.z < TubeView.near ||
+        laneAhead.z < TubeView.near ||
+        corner.z < TubeView.near ||
+        nextCorner.z < TubeView.near) {
       return null;
     }
     final count = hiders.spansOf(_sight(middle), _sight(ahead), nearer: false);
@@ -781,6 +789,13 @@ class EndlessTube({var TubeCourse? course}) {
   /// The last tube that [quadsAt] drew, and what hides its lines.
   Tube? _hidingTube;
   _Hiding? _hiding;
+
+  /// What [quadsAt] keeps from one frame to the next, as [_Hiding] does: each
+  /// ring's outline as the eye sees it, whether the eye sees each face, and
+  /// the buffers of its nine kinds of lines.
+  final _seen = <List<Point3>>[];
+  final _facing = <bool>[];
+  final _lines = [for (var i = 0; i < 9; i++) _Lines()];
 
   /// Returns what hides the lines of [tube]: its rings, with a lid if it has
   /// one, or else its faces.
@@ -943,22 +958,36 @@ class EndlessTube({var TubeCourse? course}) {
 
 /// Lines in 3D as seen from the eye, made into [quads] to fill, as Tube
 /// Shooter's `TubeView` makes its lines.
-class _Lines(final TubeView view) {
-  /// The quads' corners, x then y.
-  final _corners = <double>[];
+///
+/// It keeps its buffer from one frame to the next, so that it boxes no
+/// number per corner. Each [start] starts a new frame.
+class _Lines() {
+  /// The view that the lines are seen in.
+  late TubeView _view;
 
-  /// The quads added so far.
-  RasterizerPolygons get quads {
-    final count = _corners.length ~/ 8;
-    return RasterizerPolygons(
-      Float32List.fromList(_corners),
-      Int32List(count)..fillRange(0, count, 4),
-    );
-  }
+  /// The quads' corners, x then y, in the first [_length] places.
+  var _corners = Float32List(256);
+  var _length = 0;
 
   /// How far the lines move right and down: a sixteenth of a device pixel,
   /// as in `TubeView` and for the same reason.
-  late final _lineOffset = Offset(view.devicePixel / 16, view.devicePixel / 16);
+  var _lineOffset = 0.0;
+
+  /// Starts a new frame in [view], with no lines.
+  void start(TubeView view) {
+    _view = view;
+    _lineOffset = view.devicePixel / 16;
+    _length = 0;
+  }
+
+  /// The quads added so far, in lists of their own.
+  RasterizerPolygons get quads {
+    final count = _length ~/ 8;
+    return RasterizerPolygons(
+      _corners.sublist(0, _length),
+      Int32List(count)..fillRange(0, count, 4),
+    );
+  }
 
   /// Adds a line from [from] to [to], as a quad.
   ///
@@ -1009,37 +1038,65 @@ class _Lines(final TubeView view) {
 
   /// Adds a line from [a] to [b], both at least [TubeView.near] away, as a
   /// quad [widths] times as wide as a tube's line.
-  void _addLine(Point3 a, Point3 b, double widths) => _addQuad(
-    _project(a),
-    widths * view.tubeLineWidthOf(a.z),
-    _project(b),
-    widths * view.tubeLineWidthOf(b.z),
-  );
+  void _addLine(Point3 a, Point3 b, double widths) {
+    final aScale = _view.scaleOf(a.z);
+    final bScale = _view.scaleOf(b.z);
+    _addQuad(
+      a.x * aScale + _lineOffset,
+      a.y * aScale + _lineOffset,
+      widths * _view.tubeLineWidthOf(a.z),
+      b.x * bScale + _lineOffset,
+      b.y * bScale + _lineOffset,
+      widths * _view.tubeLineWidthOf(b.z),
+    );
+  }
 
   /// Returns where [point] lands in the world.
-  Offset _project(Point3 point) =>
-      Offset(point.x, point.y) * view.scaleOf(point.z) + _lineOffset;
+  Offset _project(Point3 point) {
+    final scale = _view.scaleOf(point.z);
+    return Offset(
+      point.x * scale + _lineOffset,
+      point.y * scale + _lineOffset,
+    );
+  }
 
-  /// Adds a quad from [a], [aWidth] wide, to [b], [bWidth] wide.
-  void _addQuad(Offset a, double aWidth, Offset b, double bWidth) {
-    final length = (b - a).distance;
+  /// Adds a quad from (ax, ay), [aWidth] wide, to (bx, by), [bWidth] wide.
+  void _addQuad(
+    double ax,
+    double ay,
+    double aWidth,
+    double bx,
+    double by,
+    double bWidth,
+  ) {
+    final dx = bx - ax;
+    final dy = by - ay;
+    final length = math.sqrt(dx * dx + dy * dy);
     if (length == 0) {
       return;
     }
-    final along = (b - a) / length;
-    final across = Offset(-along.dy, along.dx);
-    final start = a - along * (aWidth / 2);
-    final end = b + along * (bWidth / 2);
-    for (final corner in [
-      start + across * (aWidth / 2),
-      end + across * (bWidth / 2),
-      end - across * (bWidth / 2),
-      start - across * (aWidth / 2),
-    ]) {
-      _corners
-        ..add(corner.dx)
-        ..add(corner.dy);
+    // Along the line and across it, as unit vectors.
+    final alongX = dx / length;
+    final alongY = dy / length;
+    final acrossX = -alongY;
+    final acrossY = alongX;
+    final startX = ax - alongX * (aWidth / 2);
+    final startY = ay - alongY * (aWidth / 2);
+    final endX = bx + alongX * (bWidth / 2);
+    final endY = by + alongY * (bWidth / 2);
+    if (_length + 8 > _corners.length) {
+      _corners = Float32List(2 * _corners.length)..setAll(0, _corners);
     }
+    _corners
+      ..[_length] = startX + acrossX * (aWidth / 2)
+      ..[_length + 1] = startY + acrossY * (aWidth / 2)
+      ..[_length + 2] = endX + acrossX * (bWidth / 2)
+      ..[_length + 3] = endY + acrossY * (bWidth / 2)
+      ..[_length + 4] = endX - acrossX * (bWidth / 2)
+      ..[_length + 5] = endY - acrossY * (bWidth / 2)
+      ..[_length + 6] = startX - acrossX * (aWidth / 2)
+      ..[_length + 7] = startY - acrossY * (aWidth / 2);
+    _length += 8;
   }
 }
 

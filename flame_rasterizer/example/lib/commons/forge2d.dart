@@ -678,11 +678,14 @@ mixin SvgBodies on Forge2DExampleGame, ExampleSvgs<Forge2DExampleWorld> {
   /// Returns false if the game was removed while they loaded, in which case
   /// its physics world is destroyed.
   Future<bool> loadBodySvgs() async {
-    for (final name in randomSvgNames) {
-      _svgs[name] = await loadSvg('assets/svgs/$name.svg');
-      if (isRemoved) {
-        return false;
-      }
+    final svgs = await Future.wait([
+      for (final name in randomSvgNames) loadSvg('assets/svgs/$name.svg'),
+    ]);
+    if (isRemoved) {
+      return false;
+    }
+    for (final (i, name) in randomSvgNames.indexed) {
+      _svgs[name] = svgs[i];
     }
     return true;
   }

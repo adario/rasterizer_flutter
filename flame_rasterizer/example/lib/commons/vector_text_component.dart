@@ -78,8 +78,13 @@ class _FlamePathComponent({
   @override
   void render(Canvas canvas) {
     if (hasPaintLayers) {
+      // Setting a filter makes a native one, so only when it changes. The
+      // layers can be shared, so it checks each layer's own.
+      final filter = paint.colorFilter;
       for (final layer in paintLayers) {
-        layer.colorFilter = paint.colorFilter;
+        if (layer.colorFilter != filter) {
+          layer.colorFilter = filter;
+        }
       }
     }
     super.render(canvas);

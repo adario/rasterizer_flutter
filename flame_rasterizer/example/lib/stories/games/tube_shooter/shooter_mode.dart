@@ -498,8 +498,13 @@ class ShooterMode({
   /// A dot starts arriving every `spawnPeriod` of the level, while fewer than
   /// the level's `maxEnemies` enemies are in the tube or arriving.
   void _spawn(double dt) {
-    for (final spawn in spawns.where((spawn) => spawn.hasArrived).toList()) {
-      spawns.remove(spawn);
+    for (var i = 0; i < spawns.length;) {
+      final spawn = spawns[i];
+      if (!spawn.hasArrived) {
+        i++;
+        continue;
+      }
+      spawns.removeAt(i);
       spawn.removeFromParent();
       if (!spawn.again) {
         _appeared.add(spawn.kind);
@@ -507,16 +512,23 @@ class ShooterMode({
       addEnemy(spawn.kind.create(lane: spawn.lane, depth: Tube.depth));
     }
     _sinceSpawn += dt * pace;
-    final waiting = spawns.where((spawn) => !spawn.isArriving);
-    final arriving = spawns.length - waiting.length;
+    var arriving = 0;
+    SpawnDotComponent? lastWaiting;
+    for (final spawn in spawns) {
+      if (spawn.isArriving) {
+        arriving++;
+      } else {
+        lastWaiting = spawn;
+      }
+    }
     if (!spawning ||
-        waiting.isEmpty ||
+        lastWaiting == null ||
         enemies.length + arriving >= level.maxEnemies ||
         _sinceSpawn < level.spawnPeriod) {
       return;
     }
     _sinceSpawn = 0;
-    waiting.last.arrive();
+    lastWaiting.arrive();
   }
 
   /// Adds an enemy of [kind] to come next, as a dot [at] lanes round the far

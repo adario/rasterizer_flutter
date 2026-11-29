@@ -4,6 +4,7 @@ import 'package:flame_rasterizer_example/commons/material.dart';
 import 'package:flame_rasterizer_example/commons/svg_renderers.dart';
 import 'package:flame_rasterizer_example/stories/svg/svg.dart';
 import 'package:flame_rasterizer_example/stories/svg/svg_renderers_example.dart';
+import 'package:flame_svg/flame_svg.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 /// A game whose status the test starts and stops by hand, without a widget.
@@ -107,7 +108,8 @@ void main() {
   // The file's only test that loads SVGs with flame_svg. flame_svg shares its
   // loads between tests, and a test's fake time doesn't run another test's
   // loads.
-  testWidgets('flame_svg shows one total for all its SVGs', (tester) async {
+  testWidgets('flame_svg shows one total for all its SVGs, and keeps their '
+      'images when a component goes', (tester) async {
     final status = ValueNotifier('');
     addTearDown(status.dispose);
     final game = _CacheGame(
@@ -126,6 +128,10 @@ void main() {
         break;
       }
     }
+    expect(game.rendererStats.single, 'cache 3/$size, integral');
+    // The other components of its SVG would render its image again.
+    game.world.children.whereType<SvgComponent>().first.removeFromParent();
+    await tester.pump();
     expect(game.rendererStats.single, 'cache 3/$size, integral');
     await tester.pumpWidget(const SizedBox());
   });

@@ -1,6 +1,5 @@
 import 'package:flame/collisions.dart';
 import 'package:flame/components.dart';
-import 'package:flame_rasterizer/flame_rasterizer.dart';
 
 import 'package:flame_rasterizer_example/commons/svg_renderers.dart';
 import 'package:flame_rasterizer_example/stories/games/svg_shooter/components/enemy_component.dart';
@@ -9,8 +8,8 @@ import 'package:flame_rasterizer_example/stories/games/svg_shooter/components/pl
 /// A missile that draws [svg] and flies along its angle, as Rogue Shooter's
 /// bullets do.
 ///
-/// It collides with an [SvgHitbox] in the SVG's shape, and destroys the
-/// first enemy it hits.
+/// It collides with enemies through an [EnemyTargetHitbox] in the SVG's
+/// shape, and destroys the first enemy it hits.
 class MissileComponent(
   final ExampleSvg svg, {
   required super.position,
@@ -34,7 +33,10 @@ class MissileComponent(
 
   @override
   Future<void> onLoad() async {
-    addAll([svg.component()..size = size, SvgHitbox(svg.outline, size: size)]);
+    addAll([
+      svg.component()..size = size,
+      EnemyTargetHitbox(svg.outline, size: size),
+    ]);
     velocity = Vector2(0, -1)
       ..rotate(angle)
       ..scale(speed);

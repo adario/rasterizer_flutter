@@ -23,8 +23,8 @@ typedef PlayerSnapshot = ({
   double? sinceDestroyed,
 });
 
-/// The player's spaceship, which draws [svg] and collides with an [SvgHitbox]
-/// in the SVG's shape.
+/// The player's spaceship, which draws [svg] and collides with enemies through
+/// an [EnemyTargetHitbox] in the SVG's shape.
 ///
 /// It fires a volley of missiles every [firePeriod] while the game is dragged
 /// or the fire key is held. Each enemy that hits it takes [hitDamage] off its
@@ -101,7 +101,7 @@ class PlayerComponent(final ExampleSvg svg, {final PlayerSnapshot? from})
     position = gameRef.size / 2;
     addAll([
       _ship = svg.component()..size = size,
-      _hitbox = SvgHitbox(svg.outline, size: size),
+      _hitbox = EnemyTargetHitbox(svg.outline, size: size),
       missileCreator = TimerComponent(
         period: firePeriod,
         repeat: true,

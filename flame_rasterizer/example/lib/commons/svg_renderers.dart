@@ -423,7 +423,7 @@ mixin FlameSvgs<W extends World> on ExampleSvgs<W> {
 
   /// Frees the SVG's cached images.
   ///
-  /// Its components also free them when they're removed.
+  /// Its components share them, so they leave them when they're removed.
   @override
   void unloadSvg(ExampleSvg svg) {
     final flameSvg = (svg as _FlameSvg).svg;
@@ -440,10 +440,7 @@ mixin FlameSvgs<W extends World> on ExampleSvgs<W> {
   @override
   String get rendererText => 'flame_svg';
 
-  /// Frees the SVGs' cached images.
-  ///
-  /// Removing a game doesn't remove its components, so their own `onRemove`
-  /// doesn't run.
+  /// Frees the SVGs' cached images, which its components leave.
   @override
   void onRemove() {
     super.onRemove();
@@ -475,5 +472,20 @@ class _FlameSvg(final Svg svg, final Uint8List bytes) implements ExampleSvg {
 
   @override
   PositionComponent component({int priority = 0, ui.Paint? paint}) =>
-      SvgComponent(svg: svg, priority: priority, paint: paint);
+      _SharedSvgComponent(svg, priority: priority, paint: paint);
+}
+
+/// An `SvgComponent` that draws [shared], an [Svg] that other components
+/// draw too, and leaves its cached images when it's removed.
+///
+/// flame_svg's own one frees its SVG's images when it's removed, so the
+/// components left would render them again. [FlameSvgs] frees them instead.
+class _SharedSvgComponent(
+  final Svg shared, {
+  super.priority,
+  super.paint,
+}) extends SvgComponent {
+  @override
+  void render(ui.Canvas canvas) =>
+      shared.render(canvas, size, overridePaint: paint);
 }

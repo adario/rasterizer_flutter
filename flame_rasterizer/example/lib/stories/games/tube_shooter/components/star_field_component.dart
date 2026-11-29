@@ -287,9 +287,18 @@ class StarFieldComponent(
         ..cameFrom = star.eyeDistance
         ..eyeDistance -= closer
         ..isSlow = isSlow;
-      if (isSlow &&
-          !screen.contains(star.point * view.scaleOf(star.eyeDistance))) {
-        _renew(star, far);
+      if (isSlow) {
+        // Where the star lands, as `screen.contains` would test it, without
+        // a new offset per star.
+        final scale = view.scaleOf(star.eyeDistance);
+        final x = star.point.dx * scale;
+        final y = star.point.dy * scale;
+        if (!(x >= screen.left &&
+            x < screen.right &&
+            y >= screen.top &&
+            y < screen.bottom)) {
+          _renew(star, far);
+        }
       }
       while (star.eyeDistance < TubeView.near) {
         _renew(star, star.eyeDistance + far - TubeView.near);
