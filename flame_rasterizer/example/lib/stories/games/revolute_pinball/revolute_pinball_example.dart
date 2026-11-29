@@ -142,6 +142,19 @@ abstract class RevolutePinballExample({
     LogicalKeyboardKey.shiftRight: 1,
   };
 
+  /// The modifier keys that don't start a game: all but the Shift keys, which
+  /// are flipper keys.
+  static final _modifierKeys = {
+    LogicalKeyboardKey.controlLeft,
+    LogicalKeyboardKey.controlRight,
+    LogicalKeyboardKey.altLeft,
+    LogicalKeyboardKey.altRight,
+    LogicalKeyboardKey.metaLeft,
+    LogicalKeyboardKey.metaRight,
+    LogicalKeyboardKey.capsLock,
+    LogicalKeyboardKey.fn,
+  };
+
   static const _dropped = 10;
   static const _maxBodies = 200;
 
@@ -800,18 +813,23 @@ abstract class RevolutePinballExample({
     }
   }
 
+  /// Handles a key.
+  ///
+  /// At READY and Game Over, as at Tube Shooter's READY, any key but a
+  /// modifier starts the game, and does nothing else. The flipper keys hold
+  /// their flippers while they're down. This ignores all other keys.
   @override
   KeyEventResult onKeyEvent(
     KeyEvent event,
     Set<LogicalKeyboardKey> keysPressed,
   ) {
-    if (!_started || _over) {
-      if (event is KeyDownEvent) {
-        _start();
-      }
+    final key = event.logicalKey;
+    if ((!_started || _over) &&
+        event is KeyDownEvent &&
+        !_modifierKeys.contains(key)) {
+      _start();
       return KeyEventResult.handled;
     }
-    final key = event.logicalKey;
     final flipper = _flipperKeys[key];
     if (flipper == null) {
       return KeyEventResult.ignored;

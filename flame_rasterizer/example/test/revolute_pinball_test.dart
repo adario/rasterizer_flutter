@@ -94,9 +94,23 @@ void main() {
     });
   }
 
-  testWidgets('a key starts the game, and drops 10 bodies', (tester) async {
+  testWidgets('a key starts the game, and drops 10 bodies, but not a '
+      "modifier, which goes on to the app, as do the key's release", (
+    tester,
+  ) async {
     final game = await pumpGame(tester);
-    await press(tester, LogicalKeyboardKey.space);
+    expect(
+      await tester.sendKeyDownEvent(LogicalKeyboardKey.controlLeft),
+      isFalse,
+    );
+    expect(
+      await tester.sendKeyUpEvent(LogicalKeyboardKey.controlLeft),
+      isFalse,
+    );
+    await pumpFrames(tester, 2);
+    expect(textsOf(game), contains('READY'));
+    expect(await tester.sendKeyDownEvent(LogicalKeyboardKey.space), isTrue);
+    expect(await tester.sendKeyUpEvent(LogicalKeyboardKey.space), isFalse);
     await pumpFrames(tester, 30);
     expect(textsOf(game), isNot(contains('READY')));
     expect(textsOf(game), contains('DROP 1'));
