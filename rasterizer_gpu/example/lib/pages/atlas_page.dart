@@ -147,7 +147,16 @@ class _AtlasPageState()
     if (_size == null || _size!.isEmpty || _renderer == null) {
       return;
     }
-    final frame = _render(elapsed.inMicroseconds / 1e6);
+    final RasterizerFrame frame;
+    try {
+      frame = _render(elapsed.inMicroseconds / 1e6);
+    } catch (e, stack) {
+      // Thrown out of the tick, it would stop the ticker without a status.
+      _ticker.stop();
+      debugPrint('RASTERIZER_ATLAS FAILED rendering: $e\n$stack');
+      setState(() => _status = 'FAILED: $e');
+      return;
+    }
     final interval = _lastTick == null
         ? 0
         : (elapsed - _lastTick!).inMicroseconds;
