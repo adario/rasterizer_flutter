@@ -116,8 +116,8 @@ abstract class RevoluteJointSvgsExample({
   /// The wheel, from [onLoad] on.
   CircleShuffler? _wheel;
 
-  /// The last time we dropped bodies.
-  late DateTime _lastDrop = DateTime.now();
+  /// The last time we dropped bodies, if we did.
+  DateTime? _lastDrop;
 
   /// The walls along the game's edges, at a zoom of 1.
   var _walls = <Wall>[];
@@ -183,10 +183,12 @@ abstract class RevoluteJointSvgsExample({
       addBody(create(position, awayFrom(tap, position, _spreadSpeed, random)));
     }
 
-    // Reverse the wheel if enough time has elapsed since the last drop.
+    // Reverse the wheel on the first drop, or if enough time has elapsed
+    // since the last one.
     const delay = 250;
     final now = DateTime.now();
-    if (now.difference(_lastDrop).inMilliseconds > delay) {
+    final last = _lastDrop;
+    if (last == null || now.difference(last).inMilliseconds > delay) {
       _wheel?.reverse();
     }
     _lastDrop = now;

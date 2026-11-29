@@ -112,11 +112,14 @@ void main() {
     final rect = tester.getRect(
       find.byType(GameWidget<RevoluteJointSvgsExample>),
     );
+    expect(game.snapshot.wheel!.targetSpeed, greaterThan(0));
     await tester.tapAt(Offset(rect.center.dx, rect.top + 60));
     for (var i = 0; i < 120; i++) {
       await tester.pump(const Duration(milliseconds: 16));
     }
     expect(game.svgBodies.length + game.balls.length, 15);
+    // The first tap reverses the wheel too.
+    expect(game.snapshot.wheel!.targetSpeed, lessThan(0));
     // The SVGs are sized in pixels, for flame_svg's fixed cache mode, and
     // scaled back to meters.
     for (final body in game.svgBodies) {
