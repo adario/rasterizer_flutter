@@ -88,6 +88,16 @@ void main() {
         '</defs><rect width="100" height="100" fill="red" '
         'style="fill-opacity:0.5;clip-path:url(#c)"/>',
       ),
+      'a quoted clip path in a style': svg(
+        '<defs><clipPath id="c"><rect width="50" height="50"/></clipPath>'
+        '</defs><rect width="100" height="100" fill="red" '
+        "style=\"fill-opacity:0.5;clip-path:url('#c');stroke:blue\"/>",
+      ),
+      'a clip path in a style, quoted by entities': svg(
+        '<defs><clipPath id="c"><rect width="50" height="50"/></clipPath>'
+        '</defs><rect width="100" height="100" fill="red" '
+        'style="fill-opacity:0.5;clip-path:url(&quot;#c&quot;)"/>',
+      ),
       'a shape drawn twice under two clip paths': svg(
         '<defs><clipPath id="l"><rect width="50" height="100"/></clipPath>'
         '<clipPath id="r"><rect x="50" width="50" height="100"/></clipPath>'

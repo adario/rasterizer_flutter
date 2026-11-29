@@ -379,8 +379,12 @@ class SvgPaths(
   );
 
   // Matches clip-path in a style attribute's value, the only place it can be
-  // left in a tag after _clipPathAttribute's matches are removed.
-  static final _clipPathStyle = RegExp(r"""clip-path\s*:[^;"']*;?""");
+  // left in a tag after _clipPathAttribute's matches are removed. A
+  // parenthesized part, such as url('#c') or url(&quot;#c&quot;), goes whole,
+  // with its quotes and semicolons.
+  static final _clipPathStyle = RegExp(
+    r"""clip-path\s*:(?:[^;"'(]|\([^)]*\))*;?""",
+  );
 }
 
 /// A path's fill and stroke paints, either of which may be null.

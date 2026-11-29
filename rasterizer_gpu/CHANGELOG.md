@@ -75,6 +75,8 @@
   `RasterizerScene.paintedBounds`, a canvas scene's area that `drawPaths`
   can paint, and `RasterizerCanvas.paintedBoundsOf`, a path's bounds grown
   to take in its stroke, to give it.
+- The canvas renderer and `SvgOutline.fromSvg` read an SVG whose `style`
+  sets a quoted clip path, such as `clip-path:url('#c')`. They used to throw.
 
 ## 0.0.1
 
