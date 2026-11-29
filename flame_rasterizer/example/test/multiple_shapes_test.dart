@@ -252,6 +252,17 @@ void main() {
       expect(c.tintFilter, tinted(TintedShape.wallTint));
       expectDrawn();
 
+      // b half over c on the wall: the wall's tint stays.
+      place(b, c.position.x - (b.size.x + c.size.x) / 4, c.position.y);
+      await step();
+      expect(c.tintFilter, tinted(TintedShape.wallTint));
+
+      // c off the wall, with b still half over it.
+      place(c, rect.center.dx + rect.width / 4, rect.center.dy);
+      place(b, c.position.x - (b.size.x + c.size.x) / 4, c.position.y);
+      await step();
+      expect(c.tintFilter, tinted(TintedShape.collisionTint));
+
       // Move them apart again.
       place(b, rect.center.dx + rect.width / 4, rect.center.dy);
       place(c, rect.center.dx, rect.center.dy - rect.height / 4);
@@ -261,6 +272,77 @@ void main() {
       await tester.pumpWidget(const SizedBox());
     });
   }
+
+  testWidgets("a snowman's circle keeps its color while it collides with a "
+      'shape, and the walls leave it white', (tester) async {
+    final game = await pumpGame(tester, SvgRenderer.rasterizer, speed: 0);
+    final shape = game.tintedShapes.first;
+    for (final other in game.collidables) {
+      if (other != shape && other != game.snowman) {
+        other.removeFromParent();
+      }
+    }
+    final rect = game.arena.toRect();
+    final snowman = game.snowman..angle = 0;
+    final bottom = snowman.children.whereType<SnowmanPart>().first;
+    // Paints keep their colors as 32-bit values.
+    final hit = const Color(0xFF4CAF50).withValues(alpha: 0.8).toARGB32();
+    // Puts the snowman's top left corner at x, and the shape on its bottom
+    // circle's right edge, or at [shapeX].
+    Future<void> place(double x, {double? shapeX}) async {
+      snowman.position = Vector2(x, rect.center.dy - snowman.size.y / 2);
+      shape
+        ..position = Vector2(
+          shapeX ?? x + snowman.size.x,
+          snowman.position.y + snowman.size.y * 3 / 4,
+        )
+        ..angle = 0;
+      game.update(0);
+      await tester.pump(const Duration(milliseconds: 16));
+    }
+
+    await place(rect.center.dx - snowman.size.x / 2);
+    expect(bottom.paint.color.toARGB32(), hit);
+    // On the left wall too.
+    await place(rect.left - snowman.size.x / 4);
+    expect(bottom.paint.color.toARGB32(), hit);
+    // The shape away, the snowman still on the wall.
+    await place(rect.left - snowman.size.x / 4, shapeX: rect.center.dx);
+    expect(bottom.paint.color.toARGB32(), 0xCCFFFFFF);
+    await tester.pumpWidget(const SizedBox());
+  });
+
+  testWidgets('a cancelled drag takes the white dot off the shape', (
+    tester,
+  ) async {
+    final game = await pumpGame(tester, SvgRenderer.rasterizer, speed: 0);
+    final shape = game.tintedShapes.first;
+    for (final other in game.collidables) {
+      if (other != shape) {
+        other.removeFromParent();
+      }
+    }
+    await tester.pump(const Duration(milliseconds: 16));
+    final children = shape.children.length;
+    // A point inside its outline, which its center may not be.
+    final inside = [
+      for (var y = 1; y < 10; y++)
+        for (var x = 1; x < 10; x++)
+          Vector2(x / 10, y / 10)..multiply(shape.size),
+    ].firstWhere(shape.containsLocalPoint);
+    final at =
+        tester.getTopLeft(find.byWidgetPredicate((w) => w is GameWidget)) +
+        game.camera.localToGlobal(shape.absolutePositionOf(inside)).toOffset();
+    final gesture = await tester.startGesture(at);
+    await tester.pump();
+    await gesture.moveBy(const Offset(30, 0));
+    await tester.pump(const Duration(milliseconds: 16));
+    expect(shape.children.length, children + 1);
+    await gesture.cancel();
+    await tester.pump(const Duration(milliseconds: 16));
+    expect(shape.children.length, children);
+    await tester.pumpWidget(const SizedBox());
+  });
 
   // The shapes that stay go on moving, resized to the new scale, with their
   // images and hitboxes.

@@ -439,6 +439,12 @@ abstract class MovingCollidable({
     final zoom = findGame()?.camera.viewfinder.zoom ?? 1;
     velocity.setFrom(event.velocity / (10 * zoom));
   }
+
+  @override
+  void onDragCancel(DragCancelEvent event) {
+    super.onDragCancel(event);
+    _dragIndicator.removeFromParent();
+  }
 }
 
 /// A white dot, above its parent's other children.
@@ -454,9 +460,9 @@ class _DragIndicator() extends PositionComponent {
 /// A shape with an [SvgHitbox] from an SVG's [outline], tinted while it
 /// collides.
 ///
-/// It's tinted green while it collides with another shape, and purple while it
-/// collides with the arena's walls, as in Flame's example. The tint is a color
-/// filter, like the one that Flame's `tint` sets.
+/// It's tinted purple while it collides with the arena's walls, and green
+/// while it collides only with other shapes, in Flame's example's colors. The
+/// tint is a color filter, like the one that Flame's `tint` sets.
 abstract class TintedShape(
   final SvgOutline outline, {
   required super.position,
@@ -506,15 +512,23 @@ abstract class TintedShape(
     PositionComponent other,
   ) {
     super.onCollisionStart(intersectionPoints, other);
-    tintWith(other is CollidableArena ? wallTint : collisionTint);
+    _tint();
   }
 
   @override
   void onCollisionEnd(PositionComponent other) {
     super.onCollisionEnd(other);
-    if (!isColliding) {
-      tintWith(null);
-    }
+    _tint();
+  }
+
+  /// Tints it for the collisions still going on.
+  void _tint() {
+    final others = activeCollisions;
+    tintWith(
+      others.any((other) => other is CollidableArena)
+          ? wallTint
+          : (others.isEmpty ? null : collisionTint),
+    );
   }
 }
 
@@ -666,17 +680,21 @@ class SnowmanPart({
   @override
   void onCollisionStart(List<Vector2> intersectionPoints, ShapeHitbox other) {
     super.onCollisionStart(intersectionPoints, other);
-    paint.color = other.hitboxParent is CollidableArena
-        ? _startColor
-        : hitColor.withValues(alpha: 0.8);
+    _color();
   }
 
   @override
   void onCollisionEnd(ShapeHitbox other) {
     super.onCollisionEnd(other);
-    if (!isColliding) {
-      paint.color = _startColor;
-    }
+    _color();
+  }
+
+  /// Colors it for the collisions still going on.
+  void _color() {
+    paint.color =
+        activeCollisions.any((other) => other.hitboxParent is! CollidableArena)
+        ? hitColor.withValues(alpha: 0.8)
+        : _startColor;
   }
 }
 
