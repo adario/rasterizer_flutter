@@ -18,7 +18,8 @@ class SoundBank._(
   /// After the user's input starts it, it stays started for later games.
   static web.AudioContext? _context;
 
-  /// The decoded sounds, which every game shares.
+  /// The decoded sounds, which every game shares. A sound that fails to load
+  /// or decode is left out, so that a later game tries again.
   static final _decoded = <String, Future<web.AudioBuffer>>{};
 
   /// How many banks are loaded and not yet disposed.
@@ -28,6 +29,9 @@ class SoundBank._(
 
   /// How many times each sound is playing.
   final _playing = <String, int>{};
+
+  /// The sources that are playing.
+  final _sources = <web.AudioBufferSourceNode>{};
 
   /// Loads the sound at each path in [sizes], which can play at once as many
   /// times as [sizes] gives for it.
@@ -66,13 +70,18 @@ class SoundBank._(
     web.AudioContext context,
     String path,
   ) async {
-    final data = await rootBundle.load(path);
-    // Copies only the asset's bytes into a buffer of their own, because
-    // decodeAudioData takes over the buffer it gets.
-    final bytes = Uint8List.fromList(
-      data.buffer.asUint8List(data.offsetInBytes, data.lengthInBytes),
-    );
-    return await context.decodeAudioData(bytes.buffer.toJS).toDart;
+    try {
+      final data = await rootBundle.load(path);
+      // Copies only the asset's bytes into a buffer of their own, because
+      // decodeAudioData takes over the buffer it gets.
+      final bytes = Uint8List.fromList(
+        data.buffer.asUint8List(data.offsetInBytes, data.lengthInBytes),
+      );
+      return await context.decodeAudioData(bytes.buffer.toJS).toDart;
+    } catch (_) {
+      _decoded.remove(path);
+      rethrow;
+    }
   }
 
   /// Plays the sound at [path], unless it's already playing as many times as
@@ -89,14 +98,20 @@ class SoundBank._(
     source.connect(context.destination);
     source.onended = ((web.Event _) {
       _playing[path] = _playing[path]! - 1;
+      _sources.remove(source);
     }).toJS;
     _playing[path] = playing + 1;
+    _sources.add(source);
     source.start();
   }
 
   /// Stops this game's sounds from playing, and suspends the context if no
   /// other game uses it.
   Future<void> dispose() async {
+    for (final source in _sources) {
+      source.stop();
+    }
+    _sources.clear();
     _banks--;
     if (_banks == 0) {
       await _context!.suspend().toDart;
