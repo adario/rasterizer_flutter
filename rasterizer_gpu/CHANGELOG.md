@@ -22,6 +22,9 @@
   and now finds the ones it overlaps by binary search.
 - A canvas run drawn with a paint works out which entries paint in the
   viewport once, instead of once for its layer's bounds and again to draw.
+- The GPU renderer's depth textures are transient, so GPUs that render in
+  tiles, such as Apple's and most mobile ones, keep them in tile memory
+  only. That saves 5 bytes a pixel of each page on Metal.
 
 - The GPU renderers draw on Windows too, on Impeller's OpenGL ES through
   ANGLE, where the app's runner turns Flutter GPU on. The build hook builds

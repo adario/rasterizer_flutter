@@ -950,7 +950,9 @@ abstract class RasterizerRenderer() {
   /// The textures are each in-flight frame's target, and each page's depth
   /// and accumulation textures. For the mesh renderer, they're its runs'
   /// targets and their multisampled textures. It's 0 for the canvas renderer,
-  /// which has none.
+  /// which has none. The depth and multisampled textures are transient:
+  /// GPUs that render in tiles, such as Apple's and most mobile ones, keep
+  /// them in tile memory only, so they take less than this.
   int get atlasBytes;
 
   /// Shrinks the atlas pages to the last frame's needs at once, and releases

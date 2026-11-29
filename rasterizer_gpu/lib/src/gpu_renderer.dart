@@ -596,8 +596,10 @@ class GpuRenderer(
     final resized =
         shared.depth?.width != width || shared.depth?.height != height;
     if (resized) {
+      // Each pass clears the depth and doesn't store it, so it can be
+      // transient: GPUs that render in tiles keep it in tile memory only.
       shared.depth = context.createTexture(
-        gpu.StorageMode.devicePrivate,
+        gpu.StorageMode.deviceTransient,
         width,
         height,
         format: depthFormat,

@@ -182,7 +182,9 @@ foreground.draw(canvas, scale: devicePixelRatio);
   window resize, the page shrinks to that size whatever its area. So a page shrinks at most once in 120 frames, and the
   renderer releases pages that no frame needed for 120 frames. Steady scenes and games rarely reallocate pages, and a
   turned phone or a resized window gives back what the larger size took. With 2 `slots`, each page takes about 17
-  bytes a pixel, or 16 on OpenGL ES. `renderer.atlasBytes` gives the estimate, from the textures' formats.
+  bytes a pixel, or 16 on OpenGL ES. GPUs that render in tiles, such as Apple's and most mobile ones, keep the depth in
+  tile memory only, which leaves 12. `renderer.atlasBytes` gives the estimate, from the textures' formats, depth
+  included.
   `renderer.trimAtlas()` shrinks pages to the last frame's needs and releases the rest at once. Call it when the app
   knows its frames got lighter, such as at a level change.
 - **Disposing:** don't dispose of a scene between `add` and `render`, nor before drawing a canvas run that draws it.
