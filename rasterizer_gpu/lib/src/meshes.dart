@@ -362,6 +362,7 @@ class MeshFrame._(final MeshRenderer _renderer) implements RasterizerFrame {
       return;
     }
     double minX, minY, maxX, maxY;
+    var wholeViewport = false;
     if (g == 0 && h == 0 && w == 1) {
       // The bounds' corners through the transform, in the viewport.
       final x0 = a * r.left + c * r.top + tx, y0 = b * r.left + d * r.top + ty;
@@ -375,8 +376,7 @@ class MeshFrame._(final MeshRenderer _renderer) implements RasterizerFrame {
       maxY = y0 + (dyw > 0 ? dyw : 0) + (dyh > 0 ? dyh : 0);
     } else {
       // Under a projection, the bounds are the projected corners' bounds if
-      // all corners are in front of the eye. If only some are, or one is so
-      // close to the eye's plane that it projects to infinity, the bounds are
+      // all corners are in front of the eye. If only some are, the bounds are
       // the viewport. If none are, the entry is clipped away.
       minX = minY = double.infinity;
       maxX = maxY = double.negativeInfinity;
@@ -409,15 +409,19 @@ class MeshFrame._(final MeshRenderer _renderer) implements RasterizerFrame {
       if (behind == 4) {
         return;
       }
-      if (behind > 0 ||
-          minX.isInfinite ||
-          minY.isInfinite ||
-          maxX.isInfinite ||
-          maxY.isInfinite) {
-        minX = minY = 0;
-        maxX = _width.toDouble();
-        maxY = _height.toDouble();
-      }
+      wholeViewport = behind > 0;
+    }
+    // Bounds that overflow to infinity, as under a huge transform or with a
+    // corner so close to the eye's plane that it projects to infinity, are
+    // the viewport too.
+    if (wholeViewport ||
+        minX.isInfinite ||
+        minY.isInfinite ||
+        maxX.isInfinite ||
+        maxY.isInfinite) {
+      minX = minY = 0;
+      maxX = _width.toDouble();
+      maxY = _height.toDouble();
     }
     if (buffers.stroked) {
       minX -= _strokeReach;

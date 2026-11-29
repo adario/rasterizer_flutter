@@ -101,6 +101,10 @@
 - When a canvas renderer's frame renders, the runs it didn't use let go of
   the scenes of earlier frames. They used to keep them alive, disposed of
   or not, until a frame with as many runs used them again.
+- The mesh renderer places a run with an entry whose transform is so large
+  that its bounds overflow to infinity, as it does with a projective entry
+  whose bounds do: its bounds are the viewport. Placing the run used to
+  throw.
 
 ## 0.0.1
 
