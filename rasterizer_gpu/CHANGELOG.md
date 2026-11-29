@@ -89,6 +89,9 @@
   renderer, as a path with such a point doesn't, and their `bounds` are
   `Rect.zero`. The mesh renderer used to throw for an infinite vertex, and
   the canvas scene's bounds to be infinite or to leave out a NaN vertex.
+- The mesh renderer flattens a curve too large for a float, such as one with
+  a control point at 1e38, without undefined behavior in its native code,
+  which converted the curve's infinite or NaN segment count to an integer.
 
 ## 0.0.1
 

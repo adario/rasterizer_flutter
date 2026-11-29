@@ -664,8 +664,13 @@ struct RasterizerMesh {
         }
         endSubpath(subpaths);
     }
+    // The number of segments, from 1 to kMaxCurveSegments, for a curve that strays deviation from its chord. A huge curve's
+    // deviation can be infinite or NaN, which int() mustn't convert: that's undefined, like any float past int's range.
     static inline int segmentCount(float deviation, float tolerance) {
-        return std::max(1, std::min(kMaxCurveSegments, int(ceilf(sqrtf(deviation / tolerance)))));
+        float n = ceilf(sqrtf(deviation / tolerance));
+        if (isnan(n))
+            return 1;
+        return n < float(kMaxCurveSegments) ? std::max(1, int(n)) : kMaxCurveSegments;
     }
     static inline void addPoint(Subpath& subpath, float x, float y) {
         if (subpath.points.empty() || subpath.points.back().x != x || subpath.points.back().y != y)
