@@ -5,12 +5,20 @@ import 'package:flame_audio/flame_audio.dart';
 class SoundBank._(final Map<String, SoundPool> _pools) {
   /// Loads the sound at each path in [sizes] into as many players as [sizes]
   /// gives for it.
+  ///
+  /// If a sound fails to load, it releases the players that it made.
   static Future<SoundBank> load(Map<String, int> sizes) async {
     await FlameAudio.audioCache.loadAll([...sizes.keys]);
-    return SoundBank._({
-      for (final MapEntry(key: path, value: size) in sizes.entries)
-        path: await SoundPool.load(path, size: size),
-    });
+    final pools = <String, SoundPool>{};
+    try {
+      for (final MapEntry(key: path, value: size) in sizes.entries) {
+        pools[path] = await SoundPool.load(path, size: size);
+      }
+    } on Object {
+      await SoundBank._(pools).dispose();
+      rethrow;
+    }
+    return SoundBank._(pools);
   }
 
   /// Plays the sound at [path] with one of its idle players, or skips it when
@@ -35,19 +43,26 @@ class SoundPool._(final List<AudioPlayer> _players) {
   final Set<AudioPlayer> _starting = {};
 
   /// Loads the sound at [path] into [size] players.
+  ///
+  /// If a player fails to load it, it releases the players that it made.
   static Future<SoundPool> load(String path, {required int size}) async {
     final players = <AudioPlayer>[];
-    for (var i = 0; i < size; i++) {
-      final player = AudioPlayer()
-        ..audioCache = FlameAudio.audioCache
-        // Without this, the player asks the platform for its position every
-        // frame while it plays, which costs frame time.
-        ..positionUpdater = null;
-      await player.setAudioContext(_audioContext);
-      // Rewinds to the start when the sound ends, ready to play again.
-      await player.setReleaseMode(ReleaseMode.stop);
-      await player.setSource(AssetSource(path));
-      players.add(player);
+    try {
+      for (var i = 0; i < size; i++) {
+        final player = AudioPlayer()
+          ..audioCache = FlameAudio.audioCache
+          // Without this, the player asks the platform for its position
+          // every frame while it plays, which costs frame time.
+          ..positionUpdater = null;
+        players.add(player);
+        await player.setAudioContext(_audioContext);
+        // Rewinds to the start when the sound ends, ready to play again.
+        await player.setReleaseMode(ReleaseMode.stop);
+        await player.setSource(AssetSource(path));
+      }
+    } on Object {
+      await SoundPool._(players).dispose();
+      rethrow;
     }
     return SoundPool._(players);
   }
@@ -58,9 +73,10 @@ class SoundPool._(final List<AudioPlayer> _players) {
     if (player == null) {
       return;
     }
-    // The player counts as busy until it starts or fails to start.
+    // The player counts as busy until it starts or fails to start. A sound
+    // that fails to start is skipped.
     _starting.add(player);
-    player.resume().whenComplete(() => _starting.remove(player));
+    player.resume().whenComplete(() => _starting.remove(player)).ignore();
   }
 
   bool _isBusy(AudioPlayer player) =>
