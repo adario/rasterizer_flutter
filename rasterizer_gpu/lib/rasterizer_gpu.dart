@@ -409,16 +409,18 @@ class SvgOutline._(
 ///
 /// Each path gets a halo under all of its draws. The halo fades out from the
 /// path's edge to its own outer edge. If one of the path's draws strokes the
-/// path, the halo spreads on both sides of its polylines. Otherwise, it
-/// spreads outward from each contour, so the fill hides the halo of a hole.
-/// Overlapping halos add up, both within a path and between entries. A halo
-/// adds light: it covers what's under it only as much as its color's
-/// strongest channel. So a black halo, or one tinted to black, is invisible.
+/// path, the halo spreads on both sides of its polylines, with the caps of
+/// its widest stroke at the halo's own width, so a butt cap ends it at the
+/// line's end, and round joins. Otherwise, it spreads outward from each
+/// contour, so the fill hides the halo of a hole. Overlapping halos add up,
+/// both within a path and between entries. A halo adds light: it covers
+/// what's under it only as much as its color's strongest channel. So a black
+/// halo, or one tinted to black, is invisible.
 ///
 /// Each stroke also gets a core drawn over it, which turns nearly white along
-/// its middle and keeps the stroke's color at its edges. Strokes narrower
-/// than about 2.7 pixels get no core. With [RasterizerGlow.widths], fills get
-/// a core too.
+/// its middle and keeps the stroke's color at its edges. It has the stroke's
+/// caps and joins, so it covers the stroke. Strokes narrower than about 2.7
+/// pixels get no core. With [RasterizerGlow.widths], fills get a core too.
 ///
 /// Halos and cores are triangles that the scene creates once, when it's
 /// imported, and draws with its paths. So a glow takes no extra layer or pass

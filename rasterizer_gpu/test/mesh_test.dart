@@ -628,7 +628,14 @@ void main() {
   group('glow', () {
     const red = 0xFFFF0000, blue = 0xFF0000FF, tolerance = 0.01;
     const fill = PathDraw(path: 0, color: red);
-    const stroked = PathDraw(path: 0, color: red, strokeWidth: 2);
+    // Round, so that its halo's caps and joins are too.
+    const stroked = PathDraw(
+      path: 0,
+      color: red,
+      strokeWidth: 2,
+      cap: ui.StrokeCap.round,
+      join: ui.StrokeJoin.round,
+    );
     const radius10 = Glow(radius: 10);
     final square = ui.Path()..addRect(const ui.Rect.fromLTRB(20, 20, 80, 80));
     final line = ui.Path()
@@ -967,6 +974,54 @@ void main() {
       expect(m.paths[0].indexCount ~/ 3, 3 * 6 + 4 * 2);
     });
 
+    test("a stroke's halo has the stroke's caps, and round joins", () {
+      final corner = polyline(const [
+        (x: 10, y: 50),
+        (x: 50, y: 50),
+        (x: 50, y: 90),
+      ]);
+      Mesh lit(ui.StrokeCap cap, ui.StrokeJoin join, [double limit = 4]) =>
+          glowing(
+            [corner],
+            [
+              PathDraw(
+                path: 0,
+                color: red,
+                strokeWidth: 10,
+                cap: cap,
+                join: join,
+                miterLimit: limit,
+              ),
+            ],
+            radius10,
+          );
+      // Butt caps end at the points, and the corner is round, never a miter.
+      final butt = lit(ui.StrokeCap.butt, ui.StrokeJoin.miter);
+      checkWellFormed(butt);
+      expect(boundsOf(butt), [10, 40, 60, 90]);
+      expect(near((x: 60, y: 40), ribbonEdge(butt, 0)), isFalse);
+      expect(maxCoverage(butt), 1);
+      // Square caps reach 10 past them. A bevel, or a miter past its limit,
+      // leaves the corner round too.
+      for (final m in [
+        lit(ui.StrokeCap.square, ui.StrokeJoin.bevel),
+        lit(ui.StrokeCap.square, ui.StrokeJoin.miter, 1.4),
+      ]) {
+        checkWellFormed(m);
+        expect(boundsOf(m), [0, 40, 60, 100]);
+        final edge = ribbonEdge(m, 0);
+        expect(near((x: 60, y: 40), edge), isFalse);
+        expect(near((x: 50, y: 40), edge), isTrue);
+        expect(near((x: 60, y: 50), edge), isTrue);
+        expect(near((x: 0, y: 40), edge), isTrue);
+        expect(maxCoverage(m), 1);
+        // Each segment's outer side, 40 by 10, and inner side, short of the
+        // inner miter, then the corner's 3 steps of 30° and the caps'
+        // squares, 10 by 20.
+        expect(area(m), closeTo(2 * (400 + 350) + 3 * 25 + 2 * 200, 1e-2));
+      }
+    });
+
     group('in line widths', () {
       const three = Glow(radius: 3, inWidths: true);
 
@@ -975,7 +1030,12 @@ void main() {
           [line],
           const [
             PathDraw(path: 0, color: red, strokeWidth: 2),
-            PathDraw(path: 0, color: red, strokeWidth: 4),
+            PathDraw(
+              path: 0,
+              color: red,
+              strokeWidth: 4,
+              cap: ui.StrokeCap.round,
+            ),
             PathDraw(path: 0, color: red, strokeWidth: 3),
           ],
           three,
@@ -1007,7 +1067,14 @@ void main() {
       test(
         "a hairline has none, but has one of a radius in the paths' units",
         () {
-          const hairline = [PathDraw(path: 0, color: red, hairline: true)];
+          const hairline = [
+            PathDraw(
+              path: 0,
+              color: red,
+              hairline: true,
+              cap: ui.StrokeCap.round,
+            ),
+          ];
           final none = glowing([line], hairline, three);
           expect(none.paths, hasLength(1));
           expect(none.vertexFloats, 6);
@@ -1107,6 +1174,44 @@ void main() {
             reason: 'offsets',
           );
         }
+      });
+
+      test('it ends and bevels as its stroke does, within the stroke', () {
+        final corner = polyline(const [
+          (x: 10, y: 50),
+          (x: 50, y: 50),
+          (x: 50, y: 90),
+        ]);
+        Mesh cored(ui.StrokeCap cap, ui.StrokeJoin join, double miterLimit) =>
+            glowing(
+              [corner],
+              [
+                PathDraw(
+                  path: 0,
+                  color: red,
+                  strokeWidth: 10,
+                  cap: cap,
+                  join: join,
+                  miterLimit: miterLimit,
+                ),
+              ],
+              radius10,
+            );
+        // Butt or square caps, and a miter, or a bevel, as a bevel join or a
+        // miter past its limit (√2 for a right angle) makes: the core covers
+        // the stroke exactly.
+        for (final m in [
+          cored(ui.StrokeCap.butt, ui.StrokeJoin.bevel, 4),
+          cored(ui.StrokeCap.butt, ui.StrokeJoin.miter, 1.4),
+          cored(ui.StrokeCap.square, ui.StrokeJoin.miter, 4),
+        ]) {
+          checkWellFormed(m);
+          expect(area(m, 2), closeTo(area(m, 1), 1e-2));
+          expect(maxCoverage(m, 2), 1);
+        }
+        // Round caps and joins round the core too, past the line's ends.
+        final round = cored(ui.StrokeCap.round, ui.StrokeJoin.round, 4);
+        expect(glowVertices(round, 2).map((v) => v.x).reduce(math.min), 5);
       });
 
       test("it has its draw's color, whatever the halo's", () {

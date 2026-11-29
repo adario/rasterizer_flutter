@@ -72,6 +72,7 @@ struct RasterizerMesh {
     };
     struct Drawn {
         bool painted = false, stroked = false;  float width = 0.f;  uint32_t color = 0;     // Of a path, by its draws
+        const RaPathDraw *widest = nullptr;                                                 // Its widest stroke
     };
     struct Stroker;
     struct Ribbon;
@@ -276,8 +277,8 @@ struct RasterizerMesh {
     }
     // Makes mesh's vertices hold a glow, and appends a halo for each path that a draw paints, as a path of the mesh, before
     // the draws' own paths. A halo has the color of the path's last draw that paints, unless glow has its own color. A path
-    // that any draw strokes has its halo on both sides of its polylines, with a glow of 1 at the widest stroke's edge, and that
-    // stroke's width is the line width for a radius in line widths. Returns what the draws do to each path.
+    // that any draw strokes has its halo on both sides of its polylines, with a glow of 1 at the widest stroke's edge, that
+    // stroke's caps, and round joins. Its width is the line width for a radius in line widths. Returns what the draws do to each path.
     static std::vector<Drawn> addGlow(const RaGlow& glow, const RasterizerPaths::Index& index, const RaContours& contours, const RaPathDraw *draws, uint64_t count, float grid, RaMesh& mesh) {
         mesh.vertexFloats = 6;
         std::vector<Drawn> drawn(contours.pathCount);
@@ -289,8 +290,12 @@ struct RasterizerMesh {
                 continue;
             Drawn& d = drawn[draw.path];
             d.painted = true, d.color = draw.color;
-            if (draw.strokeWidth > 0.f || draw.hairline)
-                d.stroked = true, d.width = fmaxf(d.width, draw.hairline ? 0.f : draw.strokeWidth);
+            float width = draw.hairline ? 0.f : draw.strokeWidth;
+            if (draw.strokeWidth > 0.f || draw.hairline) {
+                if (d.widest == nullptr || width > d.width)
+                    d.widest = &draw, d.width = width;
+                d.stroked = true;
+            }
         }
         std::vector<Subpath> subpaths;
         const std::vector<RaMeshStop> stops;
@@ -304,7 +309,7 @@ struct RasterizerMesh {
             float radius = glow.inWidths ? glow.radius * d.width : glow.radius, halfWidth = 0.5f * d.width;
             for (const Subpath& subpath: subpaths)
                 if (d.stroked)
-                    ribbon.addStroke(subpath, radius, radius > halfWidth ? radius / (radius - halfWidth) : 1.f);
+                    ribbon.addStroke(subpath, radius, radius > halfWidth ? radius / (radius - halfWidth) : 1.f, Ribbon::Turns{ d.widest->cap, RA_JOIN_ROUND, 0.f });
                 else
                     ribbon.addFill(subpath, glow.radius, glow.inWidths);
             if (mesh.indices32.size() > paint.indexBegin)
@@ -326,7 +331,7 @@ struct RasterizerMesh {
         const std::vector<bool> nested = stroke ? std::vector<bool>() : nestedContours(subpaths);
         for (size_t i = 0; i < subpaths.size(); i++)
             if (stroke)
-                core.addStroke(subpaths[i], 0.5f * draw.strokeWidth, Ribbon::kCoreGlow);
+                core.addStroke(subpaths[i], 0.5f * draw.strokeWidth, Ribbon::kCoreGlow, Ribbon::turnsOf(draw));
             else if (!nested[i])
                 core.addCore(subpaths[i]);
         if (mesh.indices32.size() > paint.indexBegin)
@@ -917,7 +922,9 @@ struct RasterizerMesh {
     // turned so that its outside is on the left. A closed polyline is walked in both directions, and an open one there and
     // back, so that its caps are turns back. Where the walk turns left, the ribbon is on the inner side: a miter as in the
     // Stroker while the miter lies within half of each segment, otherwise the segments' quads overlap. Where the walk turns
-    // right, the ribbon has a round join, or a miter if the turn is at most one of the arc's steps.
+    // right, a stroke's core has the stroke's join, and a halo a round one. At an open polyline's ends, both have the
+    // stroke's cap, at their own radius. A round join is a miter if the turn is at most one of the arc's steps. A fill's
+    // halo has round joins.
     struct Ribbon {
         static constexpr float kArcStep = float(M_PI) / 6.f, kArcStepCosine = 0.8660254f;
         static constexpr float kCoreGlow = 2.f;
@@ -926,13 +933,23 @@ struct RasterizerMesh {
 
         struct Stop {
             Point p;  float radius;  uint32_t vertex, in, out;   // On the polyline, then the outer edge's ends there, in and out
+            bool end = false;                                    // An open polyline's end
         };
+        // A ribbon's caps and joins, as a stroke's: RA_CAP_* and RA_JOIN_* values, and the miter limit, as the Stroker's. A
+        // miter past the limit is a bevel.
+        struct Turns {
+            uint8_t cap, join;  float miterLimit;
+        };
+        static constexpr Turns kRound = { RA_CAP_ROUND, RA_JOIN_ROUND, 0.f };
+        static Turns turnsOf(const RaPathDraw& draw) {
+            return Turns{ draw.cap, draw.join, draw.miterLimit };
+        }
         // A ribbon whose outer edges have a glow of edge.
         explicit Ribbon(RaMesh& mesh, float edge = 0.f) : mesh(mesh), edge(edge) {}
 
-        // Adds a polyline's ribbon on both of its sides, with half discs around its ends if it's open, and a glow of centre on
-        // the polyline.
-        void addStroke(const Subpath& subpath, float radius, float centre) {
+        // Adds a polyline's ribbon on both of its sides, with turns' caps at its ends if it's open and its joins, and a glow
+        // of centre on the polyline.
+        void addStroke(const Subpath& subpath, float radius, float centre, Turns turns) {
             const std::vector<Point>& p = subpath.points;
             size_t n = p.size();
             if (n < 2 || !(radius > 0.f))
@@ -941,13 +958,14 @@ struct RasterizerMesh {
             for (size_t i = 0; i < n; i++)
                 stops.push_back(Stop{ p[i], radius, addVertex(p[i], centre), 0, 0 });
             if (subpath.closed) {
-                addWalk(n);
+                addWalk(n, turns);
                 std::reverse(stops.begin(), stops.end());
-                addWalk(0);
+                addWalk(0, turns);
             } else {
+                stops.front().end = stops.back().end = true;
                 for (size_t i = n - 1; i-- > 1;)
                     stops.push_back(Stop(stops[i]));
-                addWalk(n);
+                addWalk(n, turns);
             }
         }
         // Adds a contour's ribbon on its outside, which its signed area tells, closing the contour as a fill does. If inWidths,
@@ -962,7 +980,7 @@ struct RasterizerMesh {
                 stops[area > 0.0 ? n - 1 - i : i] = Stop{ p[i], r, addVertex(p[i], 1.f), 0, 0 };
             }
             if (n > 0)
-                addWalk(n);
+                addWalk(n, kRound);
         }
         // Adds a fill's core inward of a contour, on the side its signed area tells. The glow is 1 on the contour and rises to
         // kCoreGlow at an inner vertex for each point, half the shorter of its edges inward, where a thin shape's sides meet.
@@ -995,9 +1013,11 @@ struct RasterizerMesh {
                 area += double(p[i].x) * p[(i + 1) % n].y - double(p[(i + 1) % n].x) * p[i].y;
             return n < 3 || area == 0.0 ? 0 : n;
         }
-        // Adds the ribbon on the left of the closed walk along stops. Only the first rounded stops round off a turn back, as a
-        // walk that passes a turn back twice would paint its half disc twice.
-        void addWalk(size_t rounded) {
+        // Adds the ribbon on the left of the closed walk along stops, with turns' caps at its open ends and its joins on the
+        // outer side of its turns. Only the first rounded stops round off a turn back that isn't an end, as a walk that passes
+        // such a turn back twice would paint its half disc twice. A butt cap, or a bevel of a turn back, adds nothing between
+        // its in and out vertices, which lie on a line through it.
+        void addWalk(size_t rounded, Turns turns) {
             size_t n = stops.size();
             for (size_t i = 0; i < n; i++) {
                 Stop& s = stops[i];
@@ -1005,15 +1025,25 @@ struct RasterizerMesh {
                 Point o0 = { -d0.y, d0.x }, o1 = { -d1.y, d1.x };
                 float r = s.radius, cross = d0.x * d1.y - d0.y * d1.x, dot = d0.x * d1.x + d0.y * d1.y;
                 bool back = fabsf(cross) < 1e-6f && dot < 0.f, inner = !back && cross > 0.f;
+                bool end = back && s.end;
+                // SVG's miter ratio 1 / sin(θ / 2), for an angle θ between the segments, is 1 / cos(φ / 2) for their turn φ.
+                // A turn back has no miter within any limit.
+                bool miter = !inner && !back && turns.join == RA_JOIN_MITER && 1.f / sqrtf(fmaxf(1e-12f, 0.5f * (1.f + dot))) <= turns.miterLimit;
+                bool bevel = !inner && !end && !miter && turns.join != RA_JOIN_ROUND;
                 // For a turn φ, tan(φ / 2) is cross / (1 + dot), and the inner miter lies r times that along each segment.
-                if (!back && (inner ? r * cross <= 0.5f * (1.f + dot) * fminf(distance(a, s.p), distance(s.p, b)) : dot >= kArcStepCosine)) {
+                if (!back && (inner ? r * cross <= 0.5f * (1.f + dot) * fminf(distance(a, s.p), distance(s.p, b))
+                        : miter || (turns.join == RA_JOIN_ROUND && dot >= kArcStepCosine))) {
                     float k = r / (1.f + dot);
                     s.in = s.out = addVertex(Point{ s.p.x + k * (o0.x + o1.x), s.p.y + k * (o0.y + o1.y) }, edge);
                     continue;
                 }
-                s.in = addVertex(Point{ s.p.x + r * o0.x, s.p.y + r * o0.y }, edge);
-                s.out = addVertex(Point{ s.p.x + r * o1.x, s.p.y + r * o1.y }, edge);
-                if (!inner && (!back || i < rounded))
+                // A square cap reaches r past the end, along d0.
+                float ahead = end && turns.cap == RA_CAP_SQUARE ? r : 0.f;
+                s.in = addVertex(Point{ s.p.x + r * o0.x + ahead * d0.x, s.p.y + r * o0.y + ahead * d0.y }, edge);
+                s.out = addVertex(Point{ s.p.x + r * o1.x + ahead * d0.x, s.p.y + r * o1.y + ahead * d0.y }, edge);
+                if (end ? turns.cap == RA_CAP_SQUARE : bevel && !back)
+                    addTriangle(s.vertex, s.in, s.out);
+                else if (end ? turns.cap == RA_CAP_ROUND : !inner && !bevel && (!back || i < rounded))
                     addFan(s, atan2f(o0.y, o0.x), back ? -float(M_PI) : atan2f(cross, dot));
             }
             for (size_t i = 0; i < n; i++) {

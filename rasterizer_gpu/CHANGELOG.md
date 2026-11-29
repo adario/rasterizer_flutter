@@ -120,6 +120,12 @@
   of, on every renderer, as its frame and runs already did. A GPU run used
   to draw the images that disposing of the renderer had freed, and a canvas
   run to draw its entries.
+- A glow's halo and core have their stroke's caps: a butt cap ends them at
+  the line's end, and a square cap reaches past it. The core also has the
+  stroke's joins, so a miter or a bevel turns it as it turns the stroke. They
+  used to be round at every end, which painted the glow past a butt cap's end
+  by the halo's radius, and the core round at every outer turn, past the
+  stroke's bevels.
 
 ## 0.0.1
 

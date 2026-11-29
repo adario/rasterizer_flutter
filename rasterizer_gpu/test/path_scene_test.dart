@@ -329,11 +329,12 @@ void main() {
         'bounds', () {
       final around = scene(stroked, const RasterizerGlow(12));
       expect(around.pathCount, 3, reason: 'its halo, its stroke and its core');
-      // The halo reaches 12 from the line's centre, past its butt ends too.
+      // The halo reaches 12 from the line's centre, and ends at its butt
+      // ends, as the stroke does.
       expect(
         around.bounds,
         rectMoreOrLessEquals(
-          const ui.Rect.fromLTRB(-12, 38, 112, 62),
+          const ui.Rect.fromLTRB(0, 38, 100, 62),
           epsilon: 1e-3,
         ),
       );
