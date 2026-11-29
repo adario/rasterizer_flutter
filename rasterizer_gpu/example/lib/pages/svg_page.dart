@@ -149,6 +149,9 @@ class _SvgPageState()
 
   /// Returns the largest size that [svg]'s view box is drawn at, in device
   /// pixels: the SVG's bounds fitted to the window, then zoomed in 20x.
+  ///
+  /// An SVG that paints nothing has no bounds to fit, so any size will do,
+  /// and its size is 1.
   double _maxSize(Uint8List svg) {
     final probe = RasterizerScene.fromSvg(
       svg,
@@ -156,10 +159,12 @@ class _SvgPageState()
     );
     final bounds = probe.bounds, viewBox = probe.viewBox;
     probe.dispose();
-    final window = View.of(context).physicalSize;
-    return 20 *
+    final window = windowSize(View.of(context));
+    final size =
+        20 *
         math.min(window.width / bounds.width, window.height / bounds.height) *
         viewBox.longestSide;
+    return size > 0 && size.isFinite ? size : 1;
   }
 
   /// Renders once at the next frame, however many changes come before it.

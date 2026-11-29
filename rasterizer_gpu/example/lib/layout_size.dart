@@ -1,5 +1,14 @@
+import 'dart:ui' show FlutterView;
+
 import 'package:flutter/rendering.dart';
 import 'package:flutter/widgets.dart';
+
+/// The largest size that [view]'s window can have, in device pixels.
+///
+/// That's its size, unless it's 0 x 0, as a release build's first frames on
+/// Android can be: then it's the size of its display, which holds it.
+Size windowSize(FlutterView view) =>
+    view.physicalSize.isEmpty ? view.display.size : view.physicalSize;
 
 /// Takes the biggest size that its constraints allow, and lays [child] out at
 /// that size.

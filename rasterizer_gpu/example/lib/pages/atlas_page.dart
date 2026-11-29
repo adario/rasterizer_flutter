@@ -83,7 +83,7 @@ class _AtlasPageState()
       // The largest size that an SVG is drawn at, for the mesh renderer's
       // curves. Its view box is drawn at up to 1.6 / 12 of the viewport's
       // shorter side, and the viewport is at most the window.
-      final maxSize = 1.6 * View.of(context).physicalSize.shortestSide / 12;
+      final maxSize = 1.6 * windowSize(View.of(context)).shortestSide / 12;
       _scenes.addAll([
         for (final svg in generatedSvgs(widget.count))
           RasterizerScene.fromSvg(
