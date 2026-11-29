@@ -108,7 +108,7 @@ rotating a little later. Its knobs, in Widgetbook's panel, pick:
   (mesh) and GLES (atlas) on OpenGL ES. Links keep the labels GPU (mesh), GPU (atlas) and Flame SVG, so that a link
   picks the same entry on every device and in every use case. A link to an inactive GPU entry draws with Canvas.
   Widgetbook's dropdown can't make an entry inactive, so this knob is the example's own (`commons/renderer_knob.dart`).
-- **Svg**: one of the 27 SVGs in `assets/svgs/` and `assets/svgs/wireframe/`, loaded into the running game.
+- **Svg**: one of the 22 SVGs in `assets/svgs/`, loaded into the running game.
 - **SVG Number**: the number of SVGs in the ring, from 10 to 500, 100 by default.
 - **Fade SVGs**: off by default. Each SVG in the ring is fainter than the one before, through its paint's opacity.
   flame_rasterizer still draws them all in one run.

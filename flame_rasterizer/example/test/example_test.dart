@@ -79,7 +79,7 @@ const paths = [
 void main() {
   test('the Svg knob lists every SVG in assets/svgs/', () {
     final files = [
-      for (final file in Directory('assets/svgs').listSync(recursive: true))
+      for (final file in Directory('assets/svgs').listSync())
         if (file.path.endsWith('.svg'))
           file.path.replaceFirst('assets/svgs/', '').replaceAll('.svg', ''),
     ];

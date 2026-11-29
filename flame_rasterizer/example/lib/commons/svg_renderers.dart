@@ -9,8 +9,9 @@ import 'package:flame_svg/flame_svg.dart';
 import 'package:flutter/foundation.dart'
     show TargetPlatform, defaultTargetPlatform;
 
-/// The SVGs in `assets/svgs/` and its subdirectories, named by their paths
-/// without `.svg`.
+/// The SVGs in `assets/svgs/`, named without `.svg`. The wireframes in
+/// `assets/svgs/wireframe/` aren't among them: only Svg Shooter and Revolute
+/// Pinball draw them.
 ///
 /// Svg Renderers' SVG knob lists them all.
 const svgNames = [
@@ -35,11 +36,6 @@ const svgNames = [
   'rocket_ship',
   'missile',
   'spaceship_game',
-  'wireframe/spaceship',
-  'wireframe/spaceship_2',
-  'wireframe/robot',
-  'wireframe/rocket_ship',
-  'wireframe/missile',
   'tiger',
 ];
 
@@ -48,8 +44,7 @@ const svgNames = [
 /// - setup_merge and recycle_merge pair with setup and recycle, to show how
 ///   each renderer merges strokes.
 /// - prism and spaceship_2 appear only in Svg Renderers.
-/// - rocket_ship, missile, spaceship_game and the wireframes belong to Svg
-///   Shooter.
+/// - rocket_ship, missile and spaceship_game belong to Svg Shooter.
 /// - tiger stays out until the cost of its hitboxes and of its Box2D pieces
 ///   is measured.
 /// - android doesn't really support collisions.
@@ -61,11 +56,6 @@ const notRandomSvgNames = {
   'rocket_ship',
   'missile',
   'spaceship_game',
-  'wireframe/spaceship',
-  'wireframe/spaceship_2',
-  'wireframe/robot',
-  'wireframe/rocket_ship',
-  'wireframe/missile',
   'tiger',
   'android',
 };
