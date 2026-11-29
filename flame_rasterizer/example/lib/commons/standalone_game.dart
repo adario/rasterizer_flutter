@@ -65,49 +65,54 @@ class _StandaloneGameState<S extends Object>()
   /// dialog's renderer and settings after it closes.
   Future<void> _showSettings(BuildContext context) async {
     var renderer = _renderer;
-    var settings = _settings;
+    // Copied as the dialog first builds: the game can still change its
+    // settings in the frame before the pause takes effect.
+    S? copy;
     setState(() => _paused = true);
     await showDialog<void>(
       context: context,
       builder: (context) => StatefulBuilder(
-        builder: (context, setState) => AlertDialog(
-          title: const Text('Settings'),
-          content: SizedBox(
-            width: 360,
-            child: SingleChildScrollView(
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  SettingDropdown<SvgRenderer>(
-                    label: 'Renderer',
-                    value: renderer,
-                    options: SvgRenderer.values,
-                    labelOf: (value) => value.entryText(svgs: widget.svgs),
-                    enabledOf: (value) => value.supported,
-                    onChanged: (value) => setState(() => renderer = value),
-                  ),
-                  ...widget.settingsBuilder(
-                    renderer,
-                    settings,
-                    (value) => setState(() => settings = value),
-                  ),
-                ],
+        builder: (context, setState) {
+          final settings = copy ??= _settings;
+          return AlertDialog(
+            title: const Text('Settings'),
+            content: SizedBox(
+              width: 360,
+              child: SingleChildScrollView(
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    SettingDropdown<SvgRenderer>(
+                      label: 'Renderer',
+                      value: renderer,
+                      options: SvgRenderer.values,
+                      labelOf: (value) => value.entryText(svgs: widget.svgs),
+                      enabledOf: (value) => value.supported,
+                      onChanged: (value) => setState(() => renderer = value),
+                    ),
+                    ...widget.settingsBuilder(
+                      renderer,
+                      settings,
+                      (value) => setState(() => copy = value),
+                    ),
+                  ],
+                ),
               ),
             ),
-          ),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.of(context).pop(),
-              child: const Text('Done'),
-            ),
-          ],
-        ),
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.of(context).pop(),
+                child: const Text('Done'),
+              ),
+            ],
+          );
+        },
       ),
     );
     if (mounted) {
       setState(() {
         _renderer = renderer;
-        _settings = settings;
+        _settings = copy ?? _settings;
         _paused = false;
       });
     }

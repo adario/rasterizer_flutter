@@ -8,18 +8,21 @@ typedef _Settings = ({bool sound});
 
 /// A standalone game whose story shows its renderer and settings, and whose
 /// dialog has a Sound switch. [builder] builds the story instead, if given.
+/// The story's callbacks for changing its settings go to [changes].
 Widget _game({
   bool svgs = true,
   List<SvgRenderer>? renderers,
   List<bool>? ticking,
+  List<ValueChanged<_Settings>>? changes,
   Widget Function()? builder,
 }) {
   return StandaloneGame<_Settings>(
     title: 'Game',
     svgs: svgs,
     settings: (sound: true),
-    builder: (renderer, settings, _) {
+    builder: (renderer, settings, onChanged) {
       renderers?.add(renderer);
+      changes?.add(onChanged);
       return builder?.call() ??
           Builder(
             builder: (context) {
@@ -109,6 +112,18 @@ void main() {
     await done(tester);
     expect(ticking.last, isTrue);
     expect(find.textContaining('false'), findsOneWidget);
+  });
+
+  testWidgets('a change that the story makes as the dialog opens, before the '
+      'pause, stays once it closes', (tester) async {
+    final changes = <ValueChanged<_Settings>>[];
+    await tester.pumpWidget(_game(changes: changes));
+    await tester.tap(find.byIcon(Icons.settings));
+    // As a game would in the frame before the pause, such as on a new level.
+    changes.last((sound: false));
+    await tester.pumpAndSettle();
+    await done(tester);
+    expect(find.text('story ${SvgRenderer.firstChoice.name} false'), findsOne);
   });
 
   testWidgets('the story keeps the focus once the dialog closes', (
