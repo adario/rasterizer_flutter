@@ -92,6 +92,8 @@
 - The mesh renderer flattens a curve too large for a float, such as one with
   a control point at 1e38, without undefined behavior in its native code,
   which converted the curve's infinite or NaN segment count to an integer.
+- A mesh import that runs out of memory frees the mesh it was building. It
+  used to leak it.
 
 ## 0.0.1
 

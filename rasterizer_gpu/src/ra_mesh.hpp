@@ -27,6 +27,7 @@
 #include <string.h>
 #include <algorithm>
 #include <atomic>
+#include <memory>
 #include <unordered_map>
 #include <vector>
 #include "ra_capi.h"
@@ -173,7 +174,8 @@ struct RasterizerMesh {
     // The curves are flattened to within kTolerancePixels device pixels when the SVG's longer side is drawn maxSize device
     // pixels long, the largest size it's drawn at.
     static RaMesh *createMesh(NSVGimage *image, RaBounds svgBounds, float maxSize) {
-        RaMesh *mesh = new RaMesh();
+        std::unique_ptr<RaMesh> owned(new RaMesh());     // Freed if an allocation throws
+        RaMesh *mesh = owned.get();
         mesh->svgBounds = svgBounds;
         float side = fmaxf(svgBounds.ux - svgBounds.lx, svgBounds.uy - svgBounds.ly);
         if (!(side > 0.f)) {     // No viewBox, width or height, so use the shapes' bounds
@@ -216,7 +218,8 @@ struct RasterizerMesh {
                 addStroke(stroker, paint, stops, *mesh);
             }
         }
-        return finish(mesh);
+        finish(*mesh);
+        return owned.release();
     }
 
     // Imports draws of contours' paths in paint order, as createMesh imports an SVG's shapes. Each draw is a fill with its
@@ -224,7 +227,8 @@ struct RasterizerMesh {
     // paths' units. A glow with a positive radius and strength puts its halos before all the draws, and each draw's core
     // right after the draw, so that later draws still paint over the core.
     static RaMesh *createMeshFromPaths(const RaContours& contours, const RaPathDraw *draws, uint64_t count, RaBounds viewBox, float tolerance, const RaGlow *glow) {
-        RaMesh *mesh = new RaMesh();
+        std::unique_ptr<RaMesh> owned(new RaMesh());     // Freed if an allocation throws
+        RaMesh *mesh = owned.get();
         mesh->svgBounds = viewBox;
         RasterizerPaths::Index index(contours);
         std::vector<Subpath> subpaths;
@@ -254,7 +258,8 @@ struct RasterizerMesh {
             if (glows)
                 addCore(draw, drawn[draw.path].stroked, glow->inWidths, subpaths, paint, stops, core, *mesh);
         }
-        return finish(mesh);
+        finish(*mesh);
+        return owned.release();
     }
     // Writes path's contours to subpaths, with their points on the grid. Returns false if any of their points isn't finite.
     static bool readContours(const RasterizerPaths::Index& index, uint64_t path, float grid, std::vector<Subpath>& subpaths) {
@@ -369,14 +374,13 @@ struct RasterizerMesh {
         reportExceeded(memory, windingRule, subpaths);
     }
     // Moves mesh's indices to u16 if they all fit.
-    static RaMesh *finish(RaMesh *mesh) {
-        if (mesh->vertices.size() / mesh->vertexFloats <= 0xFFFF) {
-            mesh->indices16.assign(mesh->indices32.begin(), mesh->indices32.end());
-            mesh->indices32 = std::vector<uint32_t>();
-            mesh->stripIndices16.assign(mesh->stripIndices32.begin(), mesh->stripIndices32.end());
-            mesh->stripIndices32 = std::vector<uint32_t>();
+    static void finish(RaMesh& mesh) {
+        if (mesh.vertices.size() / mesh.vertexFloats <= 0xFFFF) {
+            mesh.indices16.assign(mesh.indices32.begin(), mesh.indices32.end());
+            mesh.indices32 = std::vector<uint32_t>();
+            mesh.stripIndices16.assign(mesh.stripIndices32.begin(), mesh.stripIndices32.end());
+            mesh.stripIndices32 = std::vector<uint32_t>();
         }
-        return mesh;
     }
 
     // Converts an SVG paint into a path's paint: a premultiplied color, or a gradient's inverse transform and stops. Returns
