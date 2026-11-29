@@ -98,6 +98,9 @@
   made with. It used to keep the caller's list, so changing that list
   afterwards changed what the canvas renderer drew, but not the GPU
   renderers.
+- When a canvas renderer's frame renders, the runs it didn't use let go of
+  the scenes of earlier frames. They used to keep them alive, disposed of
+  or not, until a frame with as many runs used them again.
 
 ## 0.0.1
 

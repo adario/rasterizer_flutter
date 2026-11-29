@@ -3,7 +3,8 @@ import 'dart:math';
 import 'dart:typed_data';
 import 'dart:ui' as ui;
 
-import 'package:flutter/foundation.dart' show kIsWasm, kIsWeb;
+import 'package:flutter/foundation.dart'
+    show kIsWasm, kIsWeb, visibleForTesting;
 
 import '../rasterizer_gpu.dart';
 import 'canvas_paths.dart';
@@ -139,6 +140,14 @@ class CanvasFrame._(final CanvasRenderer _renderer) implements RasterizerFrame {
   int _runCount = 0, _width = 0, _height = 0;
   bool _rendered = false;
 
+  // The runs from [_runCount] up to this one may still hold the scenes of
+  // earlier frames, which [render] lets go of.
+  int _held = 0;
+
+  /// For tests: the number of scenes that the runs hold.
+  @visibleForTesting
+  int get debugHeldScenes => _runs.fold(0, (n, run) => n + run._scenes.length);
+
   @override
   int get cpuMicros => 0;
   @override
@@ -166,6 +175,7 @@ class CanvasFrame._(final CanvasRenderer _renderer) implements RasterizerFrame {
     _width = width;
     _height = height;
     _rendered = false;
+    _held = max(_held, _runCount);
     _runCount = 0;
   }
 
@@ -182,6 +192,12 @@ class CanvasFrame._(final CanvasRenderer _renderer) implements RasterizerFrame {
   void render() {
     _checkOpen();
     _rendered = true;
+    // So that the runs this frame didn't use don't keep scenes that the app
+    // may have disposed of, and their pictures, alive.
+    for (var i = _runCount; i < _held; i++) {
+      _runs[i]._release();
+    }
+    _held = _runCount;
   }
 
   void _checkOpen() {
@@ -223,10 +239,15 @@ class CanvasRun._(final CanvasFrame _frame, @override final int index)
 
   void _reset(PixelRect clip) {
     _clip = clip;
+    _release();
+    _placed = false;
+  }
+
+  /// Lets go of the entries' scenes and color filters.
+  void _release() {
     _scenes.clear();
     _colorFilters.clear();
     _count = 0;
-    _placed = false;
   }
 
   @override
