@@ -16,6 +16,10 @@
 - The mesh renderer imports paths and polygons with many small contours a
   third faster. It now reserves room for each contour's points once,
   instead of growing them as it reads them.
+- The GPU renderer groups a run's entries into parts without slowing down
+  quadratically when many of its parts span the same columns, as with
+  entries stacked in a column. It compared each entry with every such part,
+  and now finds the ones it overlaps by binary search.
 
 - The GPU renderers draw on Windows too, on Impeller's OpenGL ES through
   ANGLE, where the app's runner turns Flutter GPU on. The build hook builds

@@ -195,4 +195,17 @@ void main() {
     expect(parts.length, 1);
     expect(watch.elapsedMilliseconds, lessThan(50));
   });
+
+  test('a column of ten thousand entries apart are as many parts, quickly, '
+      'though all are open at once', () {
+    final rects = [
+      for (var i = 0; i < 10000; i++)
+        (minX: 0, minY: 40 * i, maxX: 32, maxY: 40 * i + 32),
+    ];
+    final watch = Stopwatch()..start();
+    final (entryParts: entries, :parts) = group(rects);
+    expect(parts.length, 10000);
+    expect(entries.toSet().length, 10000);
+    expect(watch.elapsedMilliseconds, lessThan(50));
+  });
 }
