@@ -5,10 +5,12 @@
 // A layer costs its area, so the run's entries bound it. Paints with an image
 // or a mask filter get an unbounded layer, as those filters can draw outside
 // the content. The bounds only drop empty area, so the output matches an
-// unbounded layer's. The layer is in the canvas's units, as the GPU
-// renderer's image is drawn, so a blur's sigma is the same with both
-// renderers. That holds on Skia, and on Impeller, which applies a layer's
-// filters with the transform at its restore.
+// unbounded layer's, except with a blend mode such as srcIn: a clip round the
+// layer keeps it from clearing the canvas outside the entries and the
+// viewport, as the GPU renderer's images do. The layer is in the canvas's
+// units, as the GPU renderer's image is drawn, so a blur's sigma is the same
+// with both renderers. That holds on Skia, and on Impeller, which applies a
+// layer's filters with the transform at its restore.
 
 import 'dart:convert';
 import 'dart:typed_data';
@@ -179,6 +181,35 @@ void main() {
       expect(spy.layers, [null]);
     }
   });
+
+  test(
+    'a srcIn run leaves the pixels outside its entries and the viewport',
+    () async {
+      // The entry paints from 165, 35 to 285, 155 device pixels, past the
+      // viewport's right edge at 200. Its red rect is at 180, 35 to 240, 80.
+      final run = _renderer.beginFrame(_width, _height).addRun()
+        ..add(_scene, 1.5, 0, 0, 1.5, 150, 5)
+        ..place();
+      final pixels = await _pixels((canvas) {
+        canvas.drawPaint(ui.Paint()..color = const ui.Color(0xff00ff00));
+        run.draw(
+          canvas,
+          scale: 2,
+          paint: ui.Paint()..blendMode = ui.BlendMode.srcIn,
+        );
+      });
+      // Returns the pixel at x, y, in the canvas's units, as 0xRRGGBBAA.
+      int at(int x, int y) =>
+          ByteData.sublistView(pixels).getUint32(4 * (y * _width + x));
+      // The red rect, in the viewport.
+      expect(at(95, 30), 0xff0000ff);
+      // Away from the entry, in the viewport.
+      expect(at(10, 10), 0x00ff00ff);
+      // Where the entry paints, past the viewport.
+      expect(at(110, 30), 0x00ff00ff);
+      expect(at(130, 70), 0x00ff00ff);
+    },
+  );
 
   test('an unpainted run makes no layer', () {
     final spy = _LayerSpy(ui.Canvas(ui.PictureRecorder()));

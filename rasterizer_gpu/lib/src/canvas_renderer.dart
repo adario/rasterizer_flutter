@@ -326,17 +326,42 @@ class CanvasRun._(final CanvasFrame _frame, @override final int index)
     // those units. Impeller applies them with the transform at the layer's
     // restore, while Skia uses the transform at its save. So the scale is
     // saved and restored inside the layer.
+    //
+    // A bounded layer is also clipped, because a layer's bounds are only a
+    // hint. A blend mode such as srcIn would otherwise clear the whole canvas
+    // around the entries, whereas the GPU renderer's images clear only their
+    // own rectangles. The clip is a unit wider than the bounds, so that its
+    // antialiased edge misses the entries' edges.
+    //
+    // CanvasKit drops some pictures drawn near the viewport's clip edge, even
+    // though they lie inside it, so on CanvasKit the run draws without that
+    // clip. A WebAssembly build uses skwasm, which draws them.
+    final clipped = !kIsWeb || kIsWasm;
+    final bounds = paint == null ? null : _layerBounds(paint, scale);
+    if (bounds != null) {
+      final layerClip = bounds.inflate(1);
+      canvas
+        ..save()
+        ..clipRect(
+          clipped
+              ? layerClip.intersect(
+                  ui.Rect.fromLTWH(
+                    0,
+                    0,
+                    _frame.width / scale,
+                    _frame.height / scale,
+                  ),
+                )
+              : layerClip,
+        );
+    }
     if (paint != null) {
-      canvas.saveLayer(_layerBounds(paint, scale), paint);
+      canvas.saveLayer(bounds, paint);
     }
     canvas.save();
     if (scale != 1) {
       canvas.scale(1 / scale);
     }
-    // CanvasKit drops some pictures drawn near this clip's edge, even though
-    // they lie inside it, so on CanvasKit the run draws without the clip. A
-    // WebAssembly build uses skwasm, which draws them.
-    final clipped = !kIsWeb || kIsWasm;
     if (clipped) {
       canvas.clipRect(
         ui.Rect.fromLTWH(
@@ -381,6 +406,9 @@ class CanvasRun._(final CanvasFrame _frame, @override final int index)
     }
     canvas.restore();
     if (paint != null) {
+      canvas.restore();
+    }
+    if (bounds != null) {
       canvas.restore();
     }
   }
