@@ -94,6 +94,10 @@
   which converted the curve's infinite or NaN segment count to an integer.
 - A mesh import that runs out of memory frees the mesh it was building. It
   used to leak it.
+- The `filter` of `RasterizerColorTransform.matrix` keeps the values it was
+  made with. It used to keep the caller's list, so changing that list
+  afterwards changed what the canvas renderer drew, but not the GPU
+  renderers.
 
 ## 0.0.1
 

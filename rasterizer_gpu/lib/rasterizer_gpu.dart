@@ -1109,7 +1109,9 @@ class RasterizerColorTransform._(
     return m == null
         ? null
         : RasterizerColorTransform._(
-            ui.ColorFilter.matrix(values),
+            // A copy, as the filter keeps the list it's given, and reads it
+            // when it's used.
+            ui.ColorFilter.matrix(List.unmodifiable(values)),
             m.asUnmodifiableView(),
           );
   }

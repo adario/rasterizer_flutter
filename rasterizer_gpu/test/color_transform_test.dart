@@ -170,6 +170,30 @@ void main() {
       expect(() => _greyscale.values[0] = 1, throwsUnsupportedError);
     });
 
+    test('a matrix filter keeps the values it was made with', () async {
+      // Greyscale, in a list changed afterwards to keep only red.
+      final values = <double>[
+        0.2126, 0.7152, 0.0722, 0, 0, //
+        0.2126, 0.7152, 0.0722, 0, 0,
+        0.2126, 0.7152, 0.0722, 0, 0,
+        0, 0, 0, 1, 0,
+      ];
+      final transform = RasterizerColorTransform.matrix(values)!;
+      values.setAll(0, [1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]);
+      const green = ui.Color(0xFF00FF00);
+      final pixels = await _pixels(
+        (canvas) => canvas.drawPaint(
+          ui.Paint()
+            ..color = green
+            ..colorFilter = transform.filter,
+        ),
+      );
+      final grey = transform.apply(green);
+      for (final (i, c) in [grey.r, grey.g, grey.b, grey.a].indexed) {
+        expect(pixels[i], closeTo(255 * c, 1));
+      }
+    });
+
     test('apply makes a color as the filter makes its pixels', () {
       List<double> rgba(ui.Color c) =>
           _rounded(Float32List.fromList([c.r, c.g, c.b, c.a]));
