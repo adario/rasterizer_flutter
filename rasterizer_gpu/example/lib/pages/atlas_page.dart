@@ -57,8 +57,8 @@ class _AtlasPageState()
   int _frame = 0;
   Duration? _lastTick;
 
-  /// Each frame's timings, in microseconds: CPU, upload, encode, their total,
-  /// and the interval since the last tick.
+  /// The timed frames' timings, in microseconds: CPU, upload, encode, their
+  /// total, and the interval since the last tick.
   final List<List<int>> _timings = [];
 
   @override
@@ -158,6 +158,11 @@ class _AtlasPageState()
       _ticker.stop();
       debugPrint('RASTERIZER_ATLAS FAILED rendering: $e\n$stack');
       setState(() => _status = 'FAILED: $e');
+      return;
+    }
+    // Once the statistics are logged, it keeps animating without timings.
+    if (_frame >= widget.frames) {
+      _frame++;
       return;
     }
     final interval = _lastTick == null
