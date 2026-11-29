@@ -593,7 +593,26 @@ class GpuRenderer(
     if (width <= 0 || height <= 0) {
       throw ArgumentError('Invalid target size $width×$height');
     }
-    if (slot.target?.width != width || slot.target?.height != height) {
+    final resized =
+        shared.depth?.width != width || shared.depth?.height != height;
+    if (resized) {
+      shared.depth = context.createTexture(
+        gpu.StorageMode.devicePrivate,
+        width,
+        height,
+        format: depthFormat,
+        enableShaderReadUsage: false,
+      );
+    }
+    // Impeller's Vulkan backend caches a framebuffer on a pass's color
+    // texture, with the depth texture of its first pass, and reuses it
+    // whatever depth texture later passes have. So when another slot
+    // replaces the depth texture, which frees the old one, the target is
+    // replaced too.
+    if (slot.target?.width != width ||
+        slot.target?.height != height ||
+        !identical(slot._depth, shared.depth)) {
+      slot._depth = shared.depth;
       slot.target = context.createTexture(
         gpu.StorageMode.devicePrivate,
         width,
@@ -609,15 +628,7 @@ class GpuRenderer(
         ByteData(slot.target!.getBaseMipLevelSizeInBytes()),
       );
     }
-    if (shared.depth?.width != width || shared.depth?.height != height) {
-      shared.depth = context.createTexture(
-        gpu.StorageMode.devicePrivate,
-        width,
-        height,
-        format: depthFormat,
-        enableShaderReadUsage: false,
-      );
-    } else if (shared.accumulation?.format == accumulationFormat) {
+    if (!resized && shared.accumulation?.format == accumulationFormat) {
       return;
     }
     shared.accumulation = context.createTexture(
@@ -728,6 +739,9 @@ enum _PassKind() {
 class RenderTargets() {
   gpu.Texture? target, data, colors;
   gpu.DeviceBuffer? staging;
+
+  /// The depth texture that [target] renders with.
+  gpu.Texture? _depth;
 
   /// The staging buffer whose last blit hasn't run yet, if any.
   gpu.DeviceBuffer? _blitting;
