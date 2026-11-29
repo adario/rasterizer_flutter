@@ -71,8 +71,9 @@ class StartupLog._() {
     );
   }
 
-  /// Marks the end of [what], such as the renderer's creation, and logs the
-  /// startup line once as long again has passed. Only its first call counts.
+  /// Marks the end of [what], such as the renderer's creation or a failure to
+  /// load, and logs the startup line once as long again has passed. Only its
+  /// first call counts. Until then, the log keeps collecting frames.
   static void end(String what) {
     final start = _start;
     if (start == null || _ended) {

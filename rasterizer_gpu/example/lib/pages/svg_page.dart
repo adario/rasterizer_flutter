@@ -143,6 +143,9 @@ class _SvgPageState()
       if (_renderer == null) {
         renderer?.dispose();
       }
+      // Ends the startup log if create failed, so that it stops collecting
+      // frames. After create, it does nothing.
+      StartupLog.end('failed loading');
       debugPrint('RASTERIZER_SVG FAILED loading ${widget.asset}: $e\n$stack');
       if (mounted) {
         setState(() => _status = 'FAILED: $e');
