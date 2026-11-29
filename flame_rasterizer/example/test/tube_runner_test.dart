@@ -40,6 +40,16 @@ void main() {
     expect(ring.down.dot(ring.right), closeTo(0, 1e-9));
   });
 
+  test('a tube that ends on a ring has no ring across its end', () {
+    final view = TubeView()
+      ..tube = Tubes.hexagon
+      ..fit(720, 1);
+    final tube = EndlessTube()..advanceTo(0);
+    int quads(double until) =>
+        tube.quadsAt(0, view, until: until).tube.vertexCounts.length;
+    expect(quads(5), quads(5 - 1e-6));
+  });
+
   test('a shape that flips turns round the corner onto the next lane', () {
     final tube = Tubes.hexagon;
     final view = TubeView()

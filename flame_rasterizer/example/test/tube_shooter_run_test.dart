@@ -8,6 +8,7 @@ import 'package:flame/components.dart' show HasVisibility, PositionComponent;
 import 'package:flame/extensions.dart';
 import 'package:flame/game.dart' show GameWidget;
 import 'package:flame_rasterizer_example/commons/svg_renderers.dart';
+import 'package:flame_rasterizer_example/stories/games/tube_runner/components/runner_climber_component.dart';
 import 'package:flame_rasterizer_example/stories/games/tube_runner/components/runner_enemy_component.dart';
 import 'package:flame_rasterizer_example/stories/games/tube_runner/components/runner_shot_component.dart';
 import 'package:flame_rasterizer_example/stories/games/tube_runner/endless_tube.dart';
@@ -639,6 +640,51 @@ void main() {
     expect(runner.isMounted, isFalse);
     expect(game.gameOverText.isMounted, isFalse);
     await pumpFrames(tester, 2);
+    await tester.pumpWidget(const SizedBox());
+  });
+
+  testWidgets("a ship lost on a run brings a split splitter's climbers back "
+      'as the splitter, after a new renderer too', (tester) async {
+    final game = await pumpGame(
+      tester,
+      SvgRenderer.rasterizer,
+      firstLevel: hexagon,
+      runs: true,
+    );
+    final runner = await pumpToRun(tester, game);
+    game.lives = 2;
+    runner.addEnemy(EnemyKind.splitter, runner.ship.lane);
+    Iterable<RunnerClimberComponent> splitOf(RunnerMode runner) => runner
+        .enemies
+        .whereType<RunnerClimberComponent>()
+        .where((climber) => climber.split != null);
+    await pumpUntil(tester, () => splitOf(runner).length == 2, frames: 1000);
+    await tester.pumpWidget(
+      story(SvgRenderer.rasterizerCanvas, firstLevel: hexagon, runs: true),
+    );
+    final next = tester
+        .widget<GameWidget<TubeShooterExample>>(
+          find.byWidgetPredicate((w) => w is GameWidget),
+        )
+        .game!;
+    await pumpWhileLoading(tester, () => !next.isLoaded);
+    final again = next.shooter.runner!;
+    expect(
+      splitOf(again).map((climber) => climber.split).toSet(),
+      hasLength(1),
+    );
+    // The ship moves into a climber's lane, so that the climber reaches it.
+    await pumpUntil(tester, () {
+      if (splitOf(again).firstOrNull case final climber?) {
+        again.ship.moveBy((climber.lane - again.ship.lane).toDouble());
+      }
+      return next.isReady;
+    }, frames: 1000);
+    expect(next.lives, 1);
+    expect(
+      again.snapshot.queue.where((kind) => kind != EnemyKind.climber),
+      [EnemyKind.splitter],
+    );
     await tester.pumpWidget(const SizedBox());
   });
 

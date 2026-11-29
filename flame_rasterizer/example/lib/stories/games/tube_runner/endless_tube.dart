@@ -513,7 +513,7 @@ class EndlessTube({var TubeCourse? course}) {
           }
         }
       }
-      if (_rings[k].index % every == 0 && near > from) {
+      if (_rings[k].index % every == 0 && near > from && near < until) {
         for (var i = 0; i < tube.laneCount; i++) {
           if (faces(k - 1, i) || faces(k, i)) {
             final point = outline[i];

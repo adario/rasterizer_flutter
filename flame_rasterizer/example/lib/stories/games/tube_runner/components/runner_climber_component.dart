@@ -10,10 +10,14 @@ import 'package:flame_rasterizer_example/stories/games/tube_shooter/level.dart';
 /// pace, except that it climbs as fast as a seeder.
 ///
 /// It fires with [RunnerMode.fireFrom].
+///
+/// If a splitter split into it, [split] stands for that split, and the other
+/// climber of the split shares it.
 class RunnerClimberComponent(
   int lane,
   double at, {
   super.flashes,
+  final Object? split,
   super.from,
 }) extends RunnerFlipperComponent {
   this : super(EnemyKind.climber, lane, at);
@@ -23,12 +27,12 @@ class RunnerClimberComponent(
 
   /// The seconds until it fires, picked when it first climbed.
   late double? _untilFire = switch (from?.own) {
-    (:final double? untilFire) => untilFire,
+    (:final double? untilFire, split: _) => untilFire,
     _ => null,
   };
 
   @override
-  Record get ownSnapshot => (untilFire: _untilFire);
+  Record get ownSnapshot => (untilFire: _untilFire, split: split);
 
   @override
   void move(double dt) {

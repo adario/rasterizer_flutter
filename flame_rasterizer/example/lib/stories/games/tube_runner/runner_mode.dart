@@ -433,7 +433,12 @@ class RunnerMode({
           _spikes[(own! as ({int spike})).spike],
           from: enemy,
         ),
-        EnemyKind.climber => RunnerClimberComponent(spawnLane, at, from: enemy),
+        EnemyKind.climber => RunnerClimberComponent(
+          spawnLane,
+          at,
+          split: (own! as ({Object? split, double? untilFire})).split,
+          from: enemy,
+        ),
         EnemyKind.zapper => RunnerZapperComponent(spawnLane, at, from: enemy),
         EnemyKind.splitter => RunnerSplitterComponent(
           spawnLane,
@@ -791,10 +796,18 @@ class RunnerMode({
     );
     ship.fadeOut();
     _kills = 0;
-    // On a run, the enemies come again, unless the run's end already shows.
+    // On a run, the enemies come again, unless the run's end already shows,
+    // a split splitter as the splitter, if any of its climbers is left.
     if (run case final run?
         when run.playEnd - (run.tube.course?.ease ?? 0) > _farRing) {
-      _queue.insertAll(0, [for (final enemy in _enemies) enemy.kind]);
+      final splits = <Object>{};
+      _queue.insertAll(0, [
+        for (final enemy in _enemies)
+          if (enemy case RunnerClimberComponent(:final split?)) ...[
+            if (splits.add(split)) EnemyKind.splitter,
+          ] else
+            enemy.kind,
+      ]);
       _endRunAt(double.infinity);
     }
     _clearEnemies();
@@ -1073,11 +1086,13 @@ class RunnerMode({
     _enemies.removeAt(index);
     splitter.removeFromParent();
     final climbers = <RunnerClimberComponent>[];
+    final split = Object();
     for (final side in [-1, 1]) {
       final climber = RunnerClimberComponent(
         splitter.lane,
         splitter.at,
         flashes: false,
+        split: split,
       );
       final to = tube.neighbour(splitter.lane, side);
       if (to != null) {
