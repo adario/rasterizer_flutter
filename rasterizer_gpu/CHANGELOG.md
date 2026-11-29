@@ -139,6 +139,9 @@
   used to be round at every end, which painted the glow past a butt cap's end
   by the halo's radius, and the core round at every outer turn, past the
   stroke's bevels.
+- rasterizer_gpu also works with `code_assets` 1.2.1 and
+  `native_toolchain_c` 0.19.3, so it fits Flame's workspace, whose
+  flutter_scene 0.23 needs `code_assets` 1.
 
 ## 0.0.1
 
