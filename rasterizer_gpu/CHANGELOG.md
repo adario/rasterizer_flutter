@@ -69,6 +69,12 @@
   as the GPU renderers do: a missing width or height is 0, so the scene's
   rect is its paths' bounds. They used to throw for an SVG with neither a
   viewBox nor a size, and to make a missing width or height infinite.
+- `RasterizerCanvas.drawWithPaint` takes `bounds`, the area its content can
+  paint. Its layer is then bounded and clipped to that area, so a blend mode
+  such as srcIn changes only the pixels there, as a sprite's does. Added
+  `RasterizerScene.paintedBounds`, a canvas scene's area that `drawPaths`
+  can paint, and `RasterizerCanvas.paintedBoundsOf`, a path's bounds grown
+  to take in its stroke, to give it.
 
 ## 0.0.1
 

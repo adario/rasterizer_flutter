@@ -37,6 +37,10 @@
 - A path or polygons component moved to another parent keeps its import. It
   used to free it, and import its shape again in the next frame, which for
   a complex path with the mesh renderer can take several frames' time.
+- Into a canvas that isn't the game's, such as a snapshot's, a
+  `RasterizerSvg` or a path component whose paint has a blend mode such as
+  srcIn changes only the pixels around what it paints. It used to clear the
+  canvas's whole clip.
 
 ## 0.0.1
 

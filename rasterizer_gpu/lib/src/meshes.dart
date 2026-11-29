@@ -77,6 +77,10 @@ class MeshScene(ra.Mesh mesh) implements RasterizerScene {
   }) => throw StateError('A mesh scene has no paths to draw with dart:ui');
 
   @override
+  ui.Rect get paintedBounds =>
+      throw StateError('A mesh scene has no paths to draw with dart:ui');
+
+  @override
   void dispose() {
     _mesh = null;
     _buffers = null;

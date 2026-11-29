@@ -489,6 +489,10 @@ class AtlasScene(final ra.Scene scene) implements RasterizerScene {
   }) => throw StateError('A GPU scene has no paths to draw with dart:ui');
 
   @override
+  ui.Rect get paintedBounds =>
+      throw StateError('A GPU scene has no paths to draw with dart:ui');
+
+  @override
   void dispose() => scene.dispose();
 
   static ui.Rect _rect(ra.Bounds b) => b.isNull || !b.isRect

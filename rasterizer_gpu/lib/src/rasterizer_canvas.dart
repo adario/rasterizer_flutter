@@ -1,9 +1,11 @@
+import 'dart:math' as math;
 import 'dart:typed_data';
 import 'dart:ui' as ui;
 
 import 'package:flutter/foundation.dart' show visibleForTesting;
 
 import '../rasterizer_gpu.dart';
+import 'svg_paths/svg_paths.dart' show SvgPaths;
 
 /// Wraps a canvas for one frame, so that scenes drawn with [drawScene] go
 /// into a [RasterizerFrame].
@@ -444,29 +446,73 @@ class RasterizerCanvas() implements ui.Canvas {
   /// it's passed, and its color filtered by the color transform's filter, if
   /// any. [paint]'s other fields apply to the content as a whole, in a layer.
   /// It draws nothing if [paint]'s alpha is 0.
+  ///
+  /// [bounds], if given, returns the area that [draw] can paint, in the
+  /// canvas's current units, such as a scene's [RasterizerScene.paintedBounds]
+  /// where [draw] puts it. It's called only for a layer. The layer is then
+  /// bounded and clipped to that area, so a blend mode such as srcIn changes
+  /// only the pixels there, as a sprite's does. Without it, the layer is
+  /// unbounded, and such a blend mode clears the canvas's whole clip around
+  /// the content.
   static void drawWithPaint(
     ui.Canvas canvas,
     ui.Paint? paint,
     void Function(double opacity, RasterizerColorTransform? colorTransform)
-    draw,
-  ) {
+    draw, {
+    ui.Rect Function()? bounds,
+  }) {
     final opacity = paint?.color.a ?? 1;
     if (!(opacity > 0)) {
       return;
     }
     final colorTransform = paint == null ? null : _pathColorTransform(paint);
-    // The layer is in the canvas's current units, as a sprite's paint is. It's
-    // unbounded, as paths can draw outside their scene's rect.
+    // The layer is in the canvas's current units, as a sprite's paint is.
     final layer =
         paint != null && colorTransform == null && !_isDefaultPaint(paint);
-    if (layer) {
-      canvas.saveLayer(null, _layerPaint(paint));
+    if (!layer) {
+      draw(opacity, colorTransform);
+      return;
     }
+    // A layer's bounds are only a hint, so it's clipped too. Image and mask
+    // filters reach outside the content, so their layers stay unbounded.
+    final layerBounds =
+        bounds == null || paint.imageFilter != null || paint.maskFilter != null
+        ? null
+        : _withMargin(canvas, bounds());
+    if (layerBounds != null) {
+      canvas
+        ..save()
+        ..clipRect(layerBounds);
+    }
+    canvas.saveLayer(layerBounds, _layerPaint(paint));
     draw(opacity, colorTransform);
-    if (layer) {
+    canvas.restore();
+    if (layerBounds != null) {
       canvas.restore();
     }
   }
+
+  /// Returns [bounds] grown by 2 device pixels under [canvas]'s transform,
+  /// so that a clip to them, with its antialiased edge, misses the content's
+  /// antialiased edge.
+  static ui.Rect _withMargin(ui.Canvas canvas, ui.Rect bounds) {
+    final m = canvas.getTransform();
+    // The device pixels per unit along each axis, at the least.
+    final scale = math.min(
+      math.sqrt(m[0] * m[0] + m[1] * m[1]),
+      math.sqrt(m[4] * m[4] + m[5] * m[5]),
+    );
+    return scale > 0 && scale.isFinite ? bounds.inflate(2 / scale) : bounds;
+  }
+
+  /// Returns a path's [bounds], grown to take in its [stroke], if any.
+  ///
+  /// Use it for the [drawWithPaint] bounds of paths drawn with
+  /// [ui.Canvas.drawPath]. A miter join can reach the miter limit times half
+  /// the stroke's width. Other joins and caps reach less than twice its
+  /// width.
+  static ui.Rect paintedBoundsOf(ui.Rect bounds, ui.Paint? stroke) =>
+      SvgPaths.paintedBoundsOf(bounds, stroke);
 
   /// Returns whether [paint] draws a scene as no paint would.
   ///

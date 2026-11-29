@@ -476,6 +476,39 @@ void main() {
       // Blue at the content's half alpha, premultiplied.
       expect(_pixel(pixels, 5, 5), [0, 0, closeTo(128, 1), closeTo(128, 1)]);
     });
+
+    test('with bounds, a srcIn layer changes only the pixels in them, and '
+        'the bounds are asked for only for a layer', () async {
+      var asked = 0;
+      ui.Rect bounds() {
+        asked++;
+        return const ui.Rect.fromLTWH(10, 10, 10, 10);
+      }
+
+      final recorder = ui.PictureRecorder();
+      final canvas = ui.Canvas(recorder)
+        ..drawPaint(ui.Paint()..color = const ui.Color(0xff00ff00));
+      void drawRed(double opacity, RasterizerColorTransform? _) =>
+          canvas.drawRect(
+            const ui.Rect.fromLTWH(10, 10, 10, 10),
+            ui.Paint()..color = const ui.Color(0xffff0000),
+          );
+      RasterizerCanvas.drawWithPaint(canvas, null, drawRed, bounds: bounds);
+      expect(asked, 0);
+      RasterizerCanvas.drawWithPaint(
+        canvas,
+        ui.Paint()..blendMode = ui.BlendMode.srcIn,
+        drawRed,
+        bounds: bounds,
+      );
+      expect(asked, 1);
+      final image = await recorder.endRecording().toImage(_size, _size);
+      final pixels = (await image.toByteData())!.buffer.asUint8List();
+      image.dispose();
+      expect(_pixel(pixels, 15, 15), [255, 0, 0, 255]);
+      expect(_pixel(pixels, 2, 2), [0, 255, 0, 255]);
+      expect(_pixel(pixels, 35, 35), [0, 255, 0, 255]);
+    });
   });
 
   group('transforms', () {

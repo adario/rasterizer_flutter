@@ -411,6 +411,22 @@ void main() {
     game.onRemove();
   });
 
+  test('into a picture of its own, a srcIn paint changes only the pixels '
+      'where its layers paint', () async {
+    final layered = _path(paintLayers: [Paint()..color = _red])
+      ..paint.blendMode = BlendMode.srcIn;
+    final game = await _game([layered]);
+    await _render(game);
+    final pixels = await _picture((canvas) {
+      canvas.drawPaint(Paint()..color = const Color(0xff00ff00));
+      layered.render(canvas..translate(15, 15));
+    });
+    expect(_pixel(pixels, 20, 20), [255, 0, 0, 255]);
+    expect(_pixel(pixels, 5, 5), [0, 255, 0, 255]);
+    expect(_pixel(pixels, 35, 35), [0, 255, 0, 255]);
+    game.onRemove();
+  });
+
   test("into a picture of its own, a layer's own filter applies under its "
       "paint's tint", () async {
     final green = Paint()

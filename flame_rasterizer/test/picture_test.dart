@@ -141,6 +141,25 @@ void main() {
     svg.dispose();
   });
 
+  test('a srcIn paint changes only the pixels where its paths paint', () async {
+    final svg = RasterizerSvg.fromBytes(_square);
+    final pixels = await _picture((canvas) {
+      canvas
+        ..drawPaint(Paint()..color = const Color(0xff00ff00))
+        ..translate(10, 10)
+        ..scale(2);
+      svg.render(
+        canvas,
+        Vector2.all(10),
+        overridePaint: Paint()..blendMode = BlendMode.srcIn,
+      );
+    });
+    expect(_pixel(pixels, 20, 20), _red);
+    expect(_pixel(pixels, 5, 5), [0, 255, 0, 255]);
+    expect(_pixel(pixels, 35, 35), [0, 255, 0, 255]);
+    svg.dispose();
+  });
+
   test('a game draws nothing into its own canvas before its renderer is '
       'ready, but does into a snapshot', () async {
     final svg = RasterizerSvg.fromBytes(_square);

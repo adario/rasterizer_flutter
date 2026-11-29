@@ -45,8 +45,7 @@ class CanvasScene._(final CanvasPaths paths) implements RasterizerScene {
   @override
   ui.Rect get viewBox => paths.viewBox;
 
-  /// The area that [draw] can paint, in the scene's coordinates
-  /// ([CanvasPaths.paintedBounds]).
+  @override
   ui.Rect get paintedBounds => paths.paintedBounds;
 
   @override

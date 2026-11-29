@@ -784,6 +784,14 @@ abstract class RasterizerScene {
     RasterizerColorTransform? colorTransform,
   });
 
+  /// The area that [drawPaths] can paint, in the SVG's coordinates.
+  ///
+  /// It covers the paths with all of their strokes, joins and caps, so it
+  /// can be wider than [bounds]. It's [ui.Rect.zero] if there are no paths.
+  /// It throws [StateError] unless [backend] is [RasterizerBackend.canvas],
+  /// as [drawPaths] does.
+  ui.Rect get paintedBounds;
+
   /// Frees its memory.
   ///
   /// Frames that it was added to keep their own references to it after they

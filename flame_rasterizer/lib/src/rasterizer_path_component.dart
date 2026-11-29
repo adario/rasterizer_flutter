@@ -243,7 +243,21 @@ class RasterizerPathComponent({
           canvas.restore();
         }
       }
-    });
+    }, bounds: _paintedBounds);
+  }
+
+  /// Returns the area that its paint layers paint, with their strokes.
+  Rect _paintedBounds() {
+    final bounds = path.getBounds();
+    var painted = bounds;
+    for (final layer in paintLayers) {
+      if (layer.style == PaintingStyle.stroke) {
+        painted = painted.expandToInclude(
+          RasterizerCanvas.paintedBoundsOf(bounds, layer),
+        );
+      }
+    }
+    return painted;
   }
 
   /// Returns copies of [layers], made again if any layer changed since the

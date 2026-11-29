@@ -185,14 +185,30 @@ class RasterizerSvg._(
     if (paths == null) {
       return;
     }
-    RasterizerCanvas.drawWithPaint(canvas, paint, (opacity, colorTransform) {
-      canvas
-        ..save()
-        ..scale(sx, sy)
-        ..translate(-rect.left, -rect.top);
-      paths.drawPaths(canvas, opacity: opacity, colorTransform: colorTransform);
-      canvas.restore();
-    });
+    RasterizerCanvas.drawWithPaint(
+      canvas,
+      paint,
+      (opacity, colorTransform) {
+        canvas
+          ..save()
+          ..scale(sx, sy)
+          ..translate(-rect.left, -rect.top);
+        paths.drawPaths(
+          canvas,
+          opacity: opacity,
+          colorTransform: colorTransform,
+        );
+        canvas.restore();
+      },
+      bounds: () {
+        // Where the paths paint, moved as they're drawn.
+        final p = paths.paintedBounds;
+        return Rect.fromPoints(
+          Offset((p.left - rect.left) * sx, (p.top - rect.top) * sy),
+          Offset((p.right - rect.left) * sx, (p.bottom - rect.top) * sy),
+        );
+      },
+    );
   }
 
   /// Returns the SVG imported for the canvas renderer: [scene] if it's for
