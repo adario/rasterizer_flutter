@@ -77,6 +77,10 @@
   to take in its stroke, to give it.
 - The canvas renderer and `SvgOutline.fromSvg` read an SVG whose `style`
   sets a quoted clip path, such as `clip-path:url('#c')`. They used to throw.
+- The GPU renderer keeps an atlas page that runs placed early, as those of a
+  `RasterizerCanvas`, draw on in every frame. When such runs spread over
+  more pages than they'd need packed together, it used to release one of
+  those pages every 120 frames, and allocate it again in the next frame.
 
 ## 0.0.1
 

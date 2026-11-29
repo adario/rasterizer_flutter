@@ -74,7 +74,16 @@ class AtlasPages(
   /// [needs] holds the extents of the pages that the frame's runs needed,
   /// packed together. At the end of a window, this shrinks the pages. It
   /// also releases the last pages that no frame needed for [window] frames.
-  void endFrame(int width, int height, List<RasterizerPixelSize> needs) {
+  ///
+  /// [used] is the number of pages the frame drew on, which is more than
+  /// [needs] holds when runs placed early spread over more pages. Those pages
+  /// aren't idle either.
+  void endFrame(
+    int width,
+    int height,
+    List<RasterizerPixelSize> needs, {
+    int used = 0,
+  }) {
     _lastNeeds = needs;
     final viewport = (width: width, height: height);
     if (viewport != _viewport) {
@@ -105,7 +114,7 @@ class AtlasPages(
       _changed = false;
     }
     for (var p = 0; p < length; p++) {
-      _idle[p] = p < needs.length ? 0 : _idle[p] + 1;
+      _idle[p] = p < needs.length || p < used ? 0 : _idle[p] + 1;
     }
     while (length > 0 && _idle.last >= window) {
       _removeLast();

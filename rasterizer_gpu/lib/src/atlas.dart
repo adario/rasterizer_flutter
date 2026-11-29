@@ -6,6 +6,7 @@ import 'dart:typed_data';
 import 'dart:ui' as ui;
 
 import 'package:ffi/ffi.dart';
+import 'package:flutter/foundation.dart' show visibleForTesting;
 import 'package:flutter_gpu/gpu.dart' as gpu;
 
 import 'core.dart' as ra;
@@ -528,6 +529,12 @@ class AtlasRenderer._(
       ),
       _slotPages = List.generate(slots, (_) => []);
 
+  /// For tests: a renderer with [slots] frames in flight, which draws with
+  /// [library]'s shaders.
+  @visibleForTesting
+  factory AtlasRenderer.debug(gpu.ShaderLibrary library, {int slots = 1}) =>
+      AtlasRenderer._(library, slots);
+
   @override
   RasterizerBackend get backend => RasterizerBackend.gpu;
 
@@ -977,7 +984,7 @@ class AtlasFrame._(final AtlasRenderer _renderer) implements RasterizerFrame {
     // What the runs needed, packed together, for AtlasPages.endFrame. When
     // runs were placed early, the next frame's pages also grow to it.
     final needs = pageExtents ?? (renderer._planned = _pack(assign: false));
-    renderer._sizes.endFrame(_width, _height, needs);
+    renderer._sizes.endFrame(_width, _height, needs, used: sizes.length);
     renderer._release();
     if (renderer._trimPending) {
       renderer._trimPending = false;
