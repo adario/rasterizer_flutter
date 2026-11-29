@@ -131,9 +131,12 @@ class _SvgPageState()
         _renderer = renderer;
         _scene = scene;
       });
-      _requestRender();
+      // The sweep renders its first frame itself, which a render requested
+      // now would join in the same frame.
       if (widget.sweep) {
         _ticker.start();
+      } else {
+        _requestRender();
       }
     } catch (e, stack) {
       // Once the page has the renderer, dispose disposes of it.
@@ -323,9 +326,15 @@ class _SvgPageState()
 
   /// Logs the sweep's timing statistics, leaving out its first frame, which
   /// warms up.
+  ///
+  /// The frames whose render failed have no timings: if no other frames do,
+  /// each statistic says so.
   void _logSweep() {
     String stats(String name, int k) {
       final values = [for (final row in _sweepTimings.skip(1)) row[k]]..sort();
+      if (values.isEmpty) {
+        return '$name no frames';
+      }
       int p(double q) => values[((values.length - 1) * q).round()];
       return '$name median ${_ms(p(0.5))} p95 ${_ms(p(0.95))} max '
           '${_ms(values.last)}';
