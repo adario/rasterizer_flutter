@@ -209,8 +209,10 @@ abstract final class RasterizerGpu() {
   /// How long [RasterizerRenderer.create] waits for a GPU renderer to compile
   /// its pipelines on OpenGL ES ([allowOpenGles]).
   ///
-  /// If they haven't compiled by then, it makes the canvas renderer instead,
-  /// and that GPU renderer's support becomes [RasterizerSupport.warmUpTimeout].
+  /// If they haven't compiled by then, that GPU renderer's support becomes
+  /// [RasterizerSupport.warmUpTimeout], and it makes the canvas renderer
+  /// instead, unless it was given that renderer's backend, when it throws
+  /// [TimeoutException].
   static Duration warmUpTimeout = const Duration(seconds: 5);
 
   /// For tests: what the format probe treats as failing.
@@ -851,11 +853,12 @@ abstract class RasterizerRenderer() {
   /// first on the UI thread and then on the raster thread
   /// ([RasterizerGpu.allowOpenGles]), and the future completes after they've
   /// compiled. If they haven't compiled within [RasterizerGpu.warmUpTimeout],
-  /// the future completes with a canvas renderer instead. The GPU renderer's
-  /// support then becomes [RasterizerSupport.warmUpTimeout], so scenes
-  /// created afterwards without a backend are canvas scenes. Scenes created
-  /// before are GPU scenes, which the canvas renderer can't draw, so create
-  /// scenes after the renderer.
+  /// the GPU renderer's support becomes [RasterizerSupport.warmUpTimeout].
+  /// With [backend] given, the future then completes with a
+  /// [TimeoutException]. Otherwise it completes with a canvas renderer
+  /// instead, and scenes created afterwards without a backend are canvas
+  /// scenes. Scenes created before are GPU scenes, which the canvas renderer
+  /// can't draw, so create scenes after the renderer.
   static Future<RasterizerRenderer> create({
     int slots = 2,
     RasterizerBackend? backend,
@@ -891,6 +894,12 @@ abstract class RasterizerRenderer() {
             ));
     } on TimeoutException {
       state._timedOut = timeout;
+      if (backend != null) {
+        throw TimeoutException(
+          'rasterizer_gpu: the ${chosen.name} renderer: ${state.supportDetail}',
+          timeout,
+        );
+      }
       return CanvasRenderer(slots);
     }
   }

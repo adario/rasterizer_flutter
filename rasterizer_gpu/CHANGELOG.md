@@ -105,6 +105,12 @@
   that its bounds overflow to infinity, as it does with a projective entry
   whose bounds do: its bounds are the viewport. Placing the run used to
   throw.
+- On OpenGL ES, `RasterizerRenderer.create` given a GPU renderer's
+  `backend` throws `TimeoutException` when that renderer's pipelines don't
+  compile within `RasterizerGpu.warmUpTimeout`. It used to return the canvas
+  renderer, which can't draw the scenes created for that backend, while a
+  second call threw `UnsupportedError`. Chosen from `gpu`, it still falls
+  back to the canvas renderer.
 
 ## 0.0.1
 

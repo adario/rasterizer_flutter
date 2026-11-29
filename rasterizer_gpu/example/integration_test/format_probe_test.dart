@@ -7,9 +7,12 @@
 // and a failure switches the renderers to r16g16b16a16Float, which it then
 // checks too. There, support also checks that textures can be 4096 pixels
 // wide, and a renderer whose pipelines don't compile in time falls back to
-// the canvas renderer. Elsewhere, no renderer runs the probe, so the test runs
+// the canvas renderer, unless it's created for its backend, when creating it
+// throws. Elsewhere, no renderer runs the probe, so the test runs
 // it on its own, as it must pass there too. defer_test.dart checks that the
 // renderers draw before the first frame.
+import 'dart:async';
+
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:integration_test/integration_test.dart';
@@ -296,6 +299,26 @@ void main() {
         RasterizerGpu.debugResetSupport();
       }
       expect(mesh.support, RasterizerSupport.supported);
+    });
+
+    test("where a renderer given its backend doesn't compile its pipelines in "
+        'time, creating it throws, and its support times out', () async {
+      RasterizerGpu.warmUpTimeout = Duration.zero;
+      try {
+        for (final backend in [RasterizerBackend.gpu, RasterizerBackend.mesh]) {
+          await expectLater(
+            RasterizerRenderer.create(slots: 1, backend: backend),
+            throwsA(isA<TimeoutException>()),
+          );
+          expect(
+            RasterizerGpu.of(backend).support,
+            RasterizerSupport.warmUpTimeout,
+          );
+        }
+      } finally {
+        RasterizerGpu.warmUpTimeout = const Duration(seconds: 5);
+        RasterizerGpu.debugResetSupport();
+      }
     });
   } else {
     test('no renderer runs the probe on Metal and Vulkan', () async {
