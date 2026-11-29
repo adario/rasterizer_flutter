@@ -17,7 +17,7 @@ void main() {
 ///
 /// A settings dialog holds the story's Widgetbook knobs, except zoom and
 /// speed, which stay at 1. The ship starts flying down the hexagon at the
-/// default flight speed, with 400 stars.
+/// default flight speed, with 500 stars.
 class const TubeRunnerApp({
   /// Whether the game plays its sounds at the start.
   final bool sound = true,

@@ -74,11 +74,11 @@ double flightSpeedKnob(BuildContext context) => context.knobs.onKnobAdded(
 )!;
 
 /// Returns the Stars knob: how many stars Tube Shooter and Tube Runner show,
-/// from 0 to 1000 in steps of 20, starting at 400.
+/// from 0 to 1000 in steps of 20, starting at 500.
 int starsKnob(BuildContext context) => intSliderKnob(
   context,
   label: 'Stars',
-  initialValue: 400,
+  initialValue: 500,
   min: 0,
   max: 1000,
   divisions: 50,
