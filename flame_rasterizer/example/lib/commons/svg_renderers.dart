@@ -106,9 +106,12 @@ enum SvgRenderer(final String label) {
   /// The GPU entries, in the order that [firstChoice] tries them.
   static const _gpus = [rasterizer, rasterizerAtlas];
 
-  /// The first renderer to offer: the first [supported] GPU entry, else
-  /// [rasterizerCanvas].
-  static SvgRenderer get firstChoice => _gpus.firstWhere(
+  /// The first renderer to offer: the first GPU entry [supported] when first
+  /// asked, else [rasterizerCanvas].
+  ///
+  /// It stays the same once a GPU renderer's warm-up times out, so that the
+  /// Renderer knob doesn't move to another entry and replace the game.
+  static final SvgRenderer firstChoice = _gpus.firstWhere(
     (renderer) => renderer.supported,
     orElse: () => rasterizerCanvas,
   );
@@ -159,6 +162,12 @@ enum SvgRenderer(final String label) {
       RasterizerGpu.of(gpu).support == RasterizerSupport.supported,
     rasterizerCanvas || flameSvg => true,
   };
+
+  /// Whether this is a GPU entry whose renderer timed out while it warmed up,
+  /// so that its games draw with the canvas renderer.
+  bool get timedOut =>
+      _gpus.contains(this) &&
+      RasterizerGpu.of(gpu).support == RasterizerSupport.warmUpTimeout;
 }
 
 /// How flame_svg's cache keys its images.

@@ -22,8 +22,9 @@ SvgRenderer rendererKnob(BuildContext context, {bool svgs = true}) {
     _RendererKnob(initialValue: SvgRenderer.firstChoice, svgs: svgs),
   );
   // A link can pick a GPU entry where it's inactive. Canvas draws in that
-  // case.
-  return renderer == null || !renderer.supported
+  // case. An entry whose warm-up timed out stays, as its game already draws
+  // with the canvas renderer.
+  return renderer == null || !(renderer.supported || renderer.timedOut)
       ? SvgRenderer.rasterizerCanvas
       : renderer;
 }
