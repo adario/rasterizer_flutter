@@ -806,10 +806,10 @@ abstract class RasterizerScene {
 
   /// Frees its memory.
   ///
-  /// Frames that it was added to keep their own references to it after they
-  /// render. Don't dispose of it between [RasterizerRun.add] and
-  /// [RasterizerFrame.render], though, nor before drawing a canvas run that
-  /// draws it.
+  /// [RasterizerRun.add] then throws for it. Frames that it was added to keep
+  /// their own references to it after they render. Don't dispose of it
+  /// between [RasterizerRun.add] and [RasterizerFrame.render], though, nor
+  /// before drawing a canvas run that draws it.
   void dispose();
 }
 
@@ -1275,8 +1275,9 @@ abstract class RasterizerRun() {
   ///
   /// The transform maps (x, y) to (a * x + c * y + tx, b * x + d * y + ty), in
   /// device pixels with y down. Entries added later draw over earlier ones.
-  /// [scene] must have been parsed for the renderer's backend.
-  /// [addProjective] adds a scene with a perspective.
+  /// [scene] must have been parsed for the renderer's backend, and it throws
+  /// [StateError] if [scene] was disposed of. [addProjective] adds a scene
+  /// with a perspective.
   ///
   /// [opacity], from 0 to 1, scales the alpha of each of the scene's paths,
   /// so overlapping paths show through each other, unlike with a layer.

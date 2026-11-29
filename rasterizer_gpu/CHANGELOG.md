@@ -111,6 +111,11 @@
   renderer, which can't draw the scenes created for that backend, while a
   second call threw `UnsupportedError`. Chosen from `gpu`, it still falls
   back to the canvas renderer.
+- `RasterizerRun.add` and `addProjective` throw `StateError` for a scene
+  that was disposed of, on every renderer. The GPU renderer used to throw
+  later, when the frame placed or rendered the run, the mesh renderer to
+  skip the scene, and the canvas renderer to draw it, recording again the
+  picture that disposing of it had freed.
 
 ## 0.0.1
 

@@ -56,13 +56,17 @@ class CanvasScene._(final CanvasPaths paths) implements RasterizerScene {
   ///
   /// [opacity] scales each path's alpha, and [colorFilter] filters its color.
   /// With [RasterizerGpu.canvasPictures] on, an [opacity] of 1 and no filter,
-  /// it draws a picture of the paths that it records once.
+  /// it draws a picture of the paths that it records once, unless the scene
+  /// was disposed of.
   void draw(
     ui.Canvas canvas, {
     double opacity = 1,
     ui.ColorFilter? colorFilter,
   }) {
-    if (!RasterizerGpu.canvasPictures || opacity != 1 || colorFilter != null) {
+    if (!RasterizerGpu.canvasPictures ||
+        opacity != 1 ||
+        colorFilter != null ||
+        _disposed) {
       return paths.draw(canvas, opacity: opacity, colorFilter: colorFilter);
     }
     canvas.drawPicture(
@@ -81,8 +85,11 @@ class CanvasScene._(final CanvasPaths paths) implements RasterizerScene {
     RasterizerColorTransform? colorTransform,
   }) => draw(canvas, opacity: opacity, colorFilter: colorTransform?.filter);
 
+  bool _disposed = false;
+
   @override
   void dispose() {
+    _disposed = true;
     _picture?.dispose();
     _picture = null;
   }
@@ -307,6 +314,9 @@ class CanvasRun._(final CanvasFrame _frame, @override final int index)
         'scene',
         'Not a scene for the canvas renderer',
       );
+    }
+    if (scene._disposed) {
+      throw StateError('RasterizerScene disposed');
     }
     if (!(opacity > 0)) {
       return;

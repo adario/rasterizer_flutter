@@ -80,8 +80,11 @@ class MeshScene(ra.Mesh mesh) implements RasterizerScene {
   ui.Rect get paintedBounds =>
       throw StateError('A mesh scene has no paths to draw with dart:ui');
 
+  bool _disposed = false;
+
   @override
   void dispose() {
+    _disposed = true;
     _mesh = null;
     _buffers = null;
   }
@@ -350,6 +353,9 @@ class MeshFrame._(final MeshRenderer _renderer) implements RasterizerFrame {
         'scene',
         'Not a scene for the mesh renderer',
       );
+    }
+    if (scene._disposed) {
+      throw StateError('RasterizerScene disposed');
     }
     final buffers = scene._uploaded;
     if (!(opacity > 0) || buffers == null) {

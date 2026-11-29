@@ -402,6 +402,9 @@ class Scene._(
   /// Its native address, for [SceneList.setEntries].
   int get address => _live.address;
 
+  /// Whether [dispose] has been called.
+  bool get isDisposed => _handle == nullptr;
+
   void dispose() {
     if (_handle == nullptr) {
       return;

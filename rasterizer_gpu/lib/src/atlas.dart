@@ -816,6 +816,9 @@ class AtlasFrame._(final AtlasRenderer _renderer) implements RasterizerFrame {
         'Not a scene for the GPU renderer',
       );
     }
+    if (scene.scene.isDisposed) {
+      throw StateError('RasterizerScene disposed');
+    }
     if (!(opacity > 0)) {
       return;
     }
