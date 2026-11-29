@@ -518,21 +518,29 @@ abstract class TubeHost({
     if (size.x <= 0 || size.y <= 0) {
       return;
     }
-    // The pixel ratio that the renderer uses, from the game's MediaQuery,
-    // which Widgetbook's device frames set. This reads the MediaQuery without
-    // depending on it.
-    final ratio =
-        buildContext
-            ?.getInheritedWidgetOfExactType<MediaQuery>()
-            ?.data
-            .devicePixelRatio ??
-        PlatformDispatcher.instance.implicitView?.devicePixelRatio ??
-        1;
+    final ratio = pixelRatio;
     view.fit(
       0.9 * math.min(size.x, size.y),
       1 / (ratio * camera.viewfinder.zoom),
     );
+    // The glow follows the ratio too, as when the window moves to another
+    // screen.
+    if (camera.postProcess case final TubeGlow glow) {
+      glow.pixelRatio = TubeGlow.pixelRatioFor(ratio);
+    }
   }
+
+  /// The pixel ratio that the renderer uses, from the game's MediaQuery,
+  /// which Widgetbook's device frames set.
+  ///
+  /// It reads the MediaQuery without depending on it.
+  double get pixelRatio =>
+      buildContext
+          ?.getInheritedWidgetOfExactType<MediaQuery>()
+          ?.data
+          .devicePixelRatio ??
+      PlatformDispatcher.instance.implicitView?.devicePixelRatio ??
+      1;
 
   /// Starts firing, unless the game waits at READY or Game Over.
   ///

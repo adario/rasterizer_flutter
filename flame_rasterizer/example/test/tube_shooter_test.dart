@@ -1297,6 +1297,38 @@ void main() {
       });
     }
 
+    testWidgets("draws its image at half the MediaQuery's pixel ratio, as "
+        'that changes', (tester) async {
+      // Unlike the test view's ratio of 3.
+      final game = await pumpGame(
+        tester,
+        SvgRenderer.rasterizerCanvas,
+        pixelRatio: 1.5,
+      );
+      game.glow = true;
+      // Its shader loads outside the test's fake time.
+      await pumpWhileLoading(tester, () => game.camera.postProcess == null);
+      expect(game.camera.postProcess!.pixelRatio, 0.75);
+      await tester.pumpWidget(
+        story(
+          SvgRenderer.rasterizerCanvas,
+          firstLevel: octagonLevel,
+          pixelRatio: 2,
+        ),
+      );
+      await tester.pump(const Duration(milliseconds: 16));
+      expect(
+        tester
+            .widget<GameWidget<TubeShooterExample>>(
+              find.byWidgetPredicate((w) => w is GameWidget),
+            )
+            .game,
+        same(game),
+      );
+      expect(game.camera.postProcess!.pixelRatio, 1);
+      await tester.pumpWidget(const SizedBox());
+    });
+
     testWidgets("leaves out the stars, in the camera's backdrop", (
       tester,
     ) async {

@@ -12,7 +12,8 @@ import 'package:flame_rasterizer_example/stories/games/tube_shooter/tube_host.da
 /// down the middle of the wider ones.
 ///
 /// As [game]'s camera's post process, it rasterizes the world each frame at
-/// half the device's pixel ratio, which the halo's blur hides. It then draws
+/// half the game's pixel ratio, which the halo's blur hides. The game keeps
+/// that ratio up to date, as `TubeHost.fitView` says. It then draws
 /// `shaders/glow.frag` over the world, which the renderer draws as usual.
 /// The halo reaches [radius] logical pixels round the rim, and less towards
 /// the tube's middle, as the lines thin with depth. The stars, in the
@@ -26,9 +27,11 @@ class TubeGlow(final TubeHost game) extends ShaderPostProcess {
         // Its image is at half the resolution, so the renderer draws the
         // world again.
         reuseRasterizedSubtree: false,
-        pixelRatio:
-            PlatformDispatcher.instance.views.first.devicePixelRatio / 2,
+        pixelRatio: pixelRatioFor(game.pixelRatio),
       );
+
+  /// The pixel ratio of its image, for a game at [ratio].
+  static double pixelRatioFor(double ratio) => ratio / 2;
 
   /// How far the halo reaches round the rim, in logical pixels.
   static const radius = 8.0;
