@@ -116,6 +116,10 @@
   later, when the frame placed or rendered the run, the mesh renderer to
   skip the scene, and the canvas renderer to draw it, recording again the
   picture that disposing of it had freed.
+- `RasterizerRun.draw` throws `StateError` after its renderer is disposed
+  of, on every renderer, as its frame and runs already did. A GPU run used
+  to draw the images that disposing of the renderer had freed, and a canvas
+  run to draw its entries.
 
 ## 0.0.1
 

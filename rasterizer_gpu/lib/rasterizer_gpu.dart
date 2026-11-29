@@ -976,7 +976,8 @@ abstract class RasterizerRenderer() {
 
   /// Frees its native memory and GPU resources.
   ///
-  /// Don't use it, its frame or its runs' images afterwards.
+  /// Its frame and runs then throw [StateError], [RasterizerRun.draw]
+  /// included. Don't use its runs' images afterwards.
   void dispose();
 }
 
@@ -1356,6 +1357,8 @@ abstract class RasterizerRun() {
 
   /// Draws it into [canvas], with its viewport's origin at the canvas's
   /// origin.
+  ///
+  /// It throws [StateError] after its renderer is disposed of.
   ///
   /// Each of the canvas's units is [scale] device pixels, such as a device
   /// pixel ratio.

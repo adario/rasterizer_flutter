@@ -7,6 +7,9 @@ import '../rasterizer_gpu.dart';
 /// The GPU renderer's parts are rectangles of its atlas pages. A mesh run has
 /// one part, its own target.
 abstract class ImageRun() extends RasterizerRun {
+  /// Whether its renderer was disposed of, along with its parts' images.
+  bool get rendererDisposed;
+
   @override
   void draw(
     ui.Canvas canvas, {
@@ -14,6 +17,9 @@ abstract class ImageRun() extends RasterizerRun {
     ui.Paint? paint,
     ui.FilterQuality filterQuality = ui.FilterQuality.none,
   }) {
+    if (rendererDisposed) {
+      throw StateError('RasterizerRenderer disposed');
+    }
     if (parts.isEmpty) {
       return;
     }

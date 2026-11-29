@@ -348,6 +348,9 @@ class CanvasRun._(final CanvasFrame _frame, @override final int index)
     ui.Paint? paint,
     ui.FilterQuality filterQuality = ui.FilterQuality.none,
   }) {
+    if (_frame._renderer._disposed) {
+      throw StateError('RasterizerRenderer disposed');
+    }
     if (_count == 0) {
       return;
     }

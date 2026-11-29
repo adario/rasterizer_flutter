@@ -733,6 +733,9 @@ class MeshFrame._(final MeshRenderer _renderer) implements RasterizerFrame {
 /// A mesh renderer's run, drawn as an image from its target.
 class MeshRun._(final MeshFrame _frame, @override final int index)
     extends ImageRun {
+  @override
+  bool get rendererDisposed => _frame._renderer._disposed;
+
   // The run's entries and their bounds in the viewport, and the pixels its
   // clip leaves it, margin included. After it's placed, its target and its
   // position in the viewport.

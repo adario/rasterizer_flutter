@@ -1340,6 +1340,9 @@ class AtlasFrame._(final AtlasRenderer _renderer) implements RasterizerFrame {
 /// frame's atlas pages.
 class AtlasRun._(final AtlasFrame _frame, @override final int index)
     extends ImageRun {
+  @override
+  bool get rendererDisposed => _frame._renderer._disposed;
+
   // Its entries' bounds in the viewport, and the viewport pixels that its
   // clip, widened by the margin, leaves it. Its first and last entries that
   // have a rectangle, or -1. After grouping, the range of its parts among the
