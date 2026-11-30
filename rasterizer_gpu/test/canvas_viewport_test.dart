@@ -1,10 +1,11 @@
 // Checks that the canvas renderer skips the entries that paint nothing in the
-// viewport. From this package's folder:
+// viewport or in their run's clip. From this package's folder:
 //   flutter test test/canvas_viewport_test.dart
 //
 // An entry is skipped when what it can paint, strokes included, lies more
-// than a device pixel outside the viewport, so the output matches drawing
-// every entry, clipped to the viewport.
+// than a device pixel outside the viewport or the run's clip, so the output
+// matches drawing every entry, clipped to the viewport. A projective entry
+// with a corner behind the eye is always drawn.
 import 'dart:convert';
 import 'dart:typed_data';
 import 'dart:ui' as ui;

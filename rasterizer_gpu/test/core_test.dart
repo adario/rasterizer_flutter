@@ -85,7 +85,8 @@ Uint8List mapSvg(int paths, {int seed = 1}) {
   return Uint8List.fromList(out.toString().codeUnits);
 }
 
-/// Returns a scene of [mapSvg] with 300 paths, about as many as the tiger has.
+/// Returns a scene of [mapSvg] with 300 paths, about as many as the
+/// Ghostscript tiger has.
 Scene smallScene() => Scene.fromSvgBytes(mapSvg(300));
 
 /// Returns a scene list of [scene] alone, fitted into the view.
@@ -442,8 +443,8 @@ void main() {
 
   test('strokes within a power of 2 scale share cached outlines (geometry '
       'cache)', () {
-    // An open cubic and a closed path of cubics. The Outliner splits their
-    // strokes into pieces, whose count depends on the scale.
+    // An open cubic and a closed path of cubics. The core's Outliner splits
+    // their strokes into pieces, whose count depends on the scale.
     final scene = Scene.fromSvgBytes(
       Uint8List.fromList(
         '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 1000">'
@@ -478,7 +479,8 @@ void main() {
     );
 
     // Where each outline piece is in the frame, by entry and by path in the
-    // scene. A piece holds iz, x0, y0, x2 and y2, then its neighbors' offsets.
+    // scene. A piece holds iz, then a quadratic's x0, y0, x1, y1, x2 and y2,
+    // then its neighbors' offsets.
     const outlines = 1 << 29, pathIndexMask = 0xFFFFF;
     final data = ByteData.sublistView(frame.bytes);
     final pieces = <_EntryPath, List<int>>{};
@@ -505,9 +507,9 @@ void main() {
         '  path $path: ${one.length} pieces, '
         'skewed ${skewed.length}, clipped ${clipped.length}',
       );
-      // The 0.8 entry's pieces are the scale 1 entry's, scaled. In device
-      // pixels, x is p + 100 and 0.8p + 1200, and y is p + 100 and
-      // 0.8p + 100.
+      // The 0.8 entry's pieces are the scale 1 entry's, scaled. For a point
+      // p of the scene, in device pixels, x is p + 100 and 0.8p + 1200, and
+      // y is p + 100 and 0.8p + 100.
       expect(small.length, one.length, reason: 'path $path');
       for (var j = 0; j < one.length; j++) {
         for (final i in [0, 4]) {
@@ -731,7 +733,7 @@ void main() {
       );
     }
 
-    // The matrices: Flame's tint, srcATop with green at an alpha of 0.8.
+    // The matrices: a tint, srcATop with green at an alpha of 0.8.
     // Modulate with white at an alpha of 0.5. Greyscale. And one whose
     // results fall out of range.
     const t = 0.8, s = 1 - t;

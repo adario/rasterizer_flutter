@@ -1,9 +1,9 @@
-// Checks scenes of plain paths, for each renderer, without a GPU. From this
-// package's folder:
+// Checks scenes of plain paths and polygons, for each renderer, without a
+// GPU. From this package's folder:
 //   flutter test test/path_scene_test.dart
 //
 // It checks which paints the GPU renderers can draw, the scenes' bounds and
-// counts, their glow, and the core's path scenes and meshes. A mesh's
+// counts, their glow, and the native core's path scenes and meshes. A mesh's
 // triangles must cover what its paths do. The scenes' pixels are checked by
 // the `paths` golden, in example/lib/goldens.dart.
 
@@ -174,7 +174,7 @@ void main() {
           const ui.Rect.fromLTRB(0, 10, 100, 90),
           reason: backend.name,
         );
-        // The square's stroke reaches 2 out. The core and the canvas renderer
+        // The square's stroke reaches 2 out. The GPU and canvas renderers
         // grow the line's bounds by 5 on each side, as for SVGs. The mesh
         // renderer's bounds are its triangles', which end at the butt ends.
         final out = backend == RasterizerBackend.mesh ? 0 : 5;
@@ -236,8 +236,8 @@ void main() {
 
     test('flattens a path for its stroke, if it\'s wider', () {
       // The zigzag is about 0.1 wide, far less than its stroke. Flattened for
-      // its own size, its round joins and caps took thousands of triangles,
-      // which took libtess seconds to tessellate.
+      // its own size, its round joins and caps would take thousands of
+      // triangles, which libtess can take seconds to tessellate.
       final zigzag = ui.Path()
         ..addPolygon([
           for (var i = 0; i < 8; i++) ui.Offset(i / 80, i.isEven ? 0 : 0.03),
@@ -258,8 +258,8 @@ void main() {
 
     test('flattens a tiny line far from the origin into its ends', () {
       // The line is 0.006 long. Flattened to 1/4 of a device pixel at that
-      // size, it was sampled finer than float precision, into 2234 points,
-      // and libtess never finished tessellating them.
+      // size, it would be sampled finer than float precision, into thousands
+      // of points that libtess may never finish tessellating.
       final spike = ui.Path()
         ..moveTo(16.624696, 40.135567)
         ..lineTo(16.626923, 40.140943);

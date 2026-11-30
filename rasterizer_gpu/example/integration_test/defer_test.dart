@@ -4,8 +4,8 @@
 // With the first frame deferred past 10 s, as a splash screen can, each GPU
 // renderer is created and renders before it, then its frames are read back
 // once the first frame is allowed. On OpenGL ES, as on the Android emulator
-// with the app built with IMPELLER_BACKEND=opengles, the renderers draw from
-// their first frame, with no frame of the app's to wait for. The test has a
+// by default, the renderers draw from their first frame, with no frame of the
+// app's to wait for. The test has a
 // file of its own, as a process rasterizes its first frame once.
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';

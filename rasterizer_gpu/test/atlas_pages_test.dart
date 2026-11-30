@@ -181,8 +181,9 @@ void main() {
       frame(pages, portrait, [(width: 1080, height: 1024)]);
     }
     expect(sizes(pages), [(width: 1280, height: 2048)]);
-    // Exactly half isn't below it: 1000 rounds up to 1024. But 700 rounds up
-    // to 768, which is, so the page shrinks at the end of the window.
+    // A need of exactly half isn't below half: 1000 rounds up to 1024. But
+    // 700 rounds up to 768, which is, so the page shrinks at the end of the
+    // window.
     for (var i = 0; i < 120; i++) {
       frame(pages, portrait, [(width: 1080, height: 1000)]);
     }
@@ -216,20 +217,19 @@ void main() {
     final pages = AtlasPages(8192, step: 64, shrinkBelow: 0.75);
     const window = (width: 2880, height: 1620),
         tube = (width: 1600, height: 1600);
-    // A run that first covers the window, as stars around a tube do, then
-    // only the tube.
+    // A run that first covers the whole window, then only a square in it.
     frame(pages, window, [window]);
     expect(sizes(pages), [(width: 2880, height: 1664)]);
     for (var i = 0; i < 119; i++) {
       frame(pages, window, [tube]);
     }
     expect(sizes(pages), [(width: 2880, height: 1664)]);
-    // The tube needs 53% of the page: below 3/4, though not below half.
+    // The square needs 53% of the page: below 3/4, though not below half.
     for (var i = 0; i < 120; i++) {
       frame(pages, window, [tube]);
     }
     expect(sizes(pages), [(width: 1600, height: 1600)]);
-    // Then it doesn't shrink again for 92% of it.
+    // Then needs of 92% of it don't shrink it again.
     for (var i = 0; i < 240; i++) {
       frame(pages, window, [(width: 1500, height: 1500)]);
     }

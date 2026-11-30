@@ -369,8 +369,8 @@ void main() {
 
     test('a sharp turn stays within half the width of the path', () {
       // Inner miters would reach far past the segments here: a turn back to
-      // a point left of the start, and a jog back and forth, as in the
-      // example's spaceship outline. The quads overlap instead.
+      // just below the start, and a jog back and forth, as hand-drawn
+      // outlines can have. The quads overlap instead.
       const paths = {
         'M10,50 H90 L10,55': [5.0, 45.0, 95.0, 60.0],
         'M90,51 L50,50 H50.5 L10,51': [5.0, 45.0, 95.0, 56.0],
@@ -628,7 +628,7 @@ void main() {
   group('glow', () {
     const red = 0xFFFF0000, blue = 0xFF0000FF, tolerance = 0.01;
     const fill = PathDraw(path: 0, color: red);
-    // Round, so that its halo's caps and joins are too.
+    // Round, so that its halo's caps are too. A halo's joins are always round.
     const stroked = PathDraw(
       path: 0,
       color: red,
@@ -1197,9 +1197,9 @@ void main() {
               ],
               radius10,
             );
-        // Butt or square caps, and a miter, or a bevel, as a bevel join or a
-        // miter past its limit (√2 for a right angle) makes: the core covers
-        // the stroke exactly.
+        // With butt or square caps, and a miter or a bevel, the core covers
+        // the stroke exactly. A miter past its limit, √2 at a right angle,
+        // bevels too.
         for (final m in [
           cored(ui.StrokeCap.butt, ui.StrokeJoin.bevel, 4),
           cored(ui.StrokeCap.butt, ui.StrokeJoin.miter, 1.4),

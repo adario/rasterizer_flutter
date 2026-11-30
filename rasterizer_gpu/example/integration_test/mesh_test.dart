@@ -1,13 +1,13 @@
 // Tests the mesh renderer in the app:
 //   flutter test integration_test/mesh_test.dart -d <device>
 //
-// Each test imports SVG scenes into meshes, renders them through the
-// renderer's API, and reads the result back through a canvas. The tests check
-// colors and paint order, instances with their opacities and color
+// Each test makes mesh scenes, most of them from SVGs, renders them through
+// the renderer's API, and reads the result back through a canvas. The tests
+// check colors and paint order, instances with their opacities and color
 // transforms, unblended opaque draws, gradients with and without color
-// transforms, fill rules, strokes, 32-bit indices, multisampled and aliased
-// edges, runs' targets, and frames in flight. projective_test.dart checks
-// perspective.
+// transforms, fill rules, strokes, thin strokes and hairlines, 32-bit
+// indices, multisampled and aliased edges, runs' targets, and frames in
+// flight. projective_test.dart checks perspective.
 import 'dart:convert';
 import 'dart:math' as math;
 import 'dart:typed_data';
@@ -238,8 +238,9 @@ void main() {
       ui.BlendMode.clear,
     );
     // The red square's first 4 entries make one blended draw. The entry that
-    // erases it keeps its alpha, but too few entries next to it do for them
-    // to get their own draw.
+    // erases it zeroes its alpha, and too few entries around it keep their
+    // alpha for them to get an unblended draw of their own. Blended, the
+    // erased entry changes nothing.
     final pixels = await render([
       entry(redSquare, x: 4, y: 4),
       entry(redSquare, x: 4, y: 4, color: erase),

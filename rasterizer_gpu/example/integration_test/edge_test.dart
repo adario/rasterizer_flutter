@@ -4,7 +4,7 @@
 // As in apps, the run draws in logical pixels, in a picture that a layer
 // scales by the device pixel ratio, offset as a game in a larger app. On the
 // web, CanvasKit dropped the canvas renderer's scenes near the run's clip,
-// such as the last glyph of each of Tube Shooter's HUD lines.
+// such as the last glyph of a line of text.
 //
 // It also checks a run drawn by a RasterizerCanvas under a clip, as a
 // letterboxed game's: entries near the clip's edges draw, and the GPU
@@ -28,7 +28,7 @@ const width = 1724, height = 1218, ratio = 2.0;
 /// Where the game sits in the app, in logical pixels.
 const offset = ui.Offset(402, 56);
 
-/// A Y, as Tube Shooter's font draws it, in a 4 by 6 box.
+/// A Y drawn with strokes, as a stroked font's glyph, in a 4 by 6 box.
 const glyphSvg =
     '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 4 6">'
     '<path d="M0,0 L2,3 L4,0 M2,3 L2,6" fill="none" stroke="#fff" '

@@ -3,7 +3,7 @@
 //
 // The renderer keeps a staging buffer and a data texture for each of its
 // frame slots. They grow to 4/3 of the rows that a frame needs, and shrink
-// when they're over 1 MB and more than 5 times what a frame needs. The test
+// when they're over 1 MB and at least 6 times what a frame needs. The test
 // renders frames that grow and shrink across those thresholds. It reads each
 // one back, and compares it with the same frame from a renderer with
 // debugFreshFrameBuffers, which uploads every frame through new buffers. The
@@ -91,7 +91,7 @@ Future<void> main() async {
     final sizes = <int>[];
     subject.debugFrameWritten = (_, frame) => sizes.add(frame.size);
     // Each count lasts 3 frames, one per slot. The counts grow a little, then
-    // a lot, shrink to a light frame, and grow again.
+    // a lot, shrink to a light frame, grow again, and shrink once more.
     const counts = [1, 2, 4, 30, 40, most, most, 1, 1, 200, most, 5];
     final failures = <String>[];
     try {
@@ -130,7 +130,7 @@ Future<void> main() async {
               }
             }
             // On macOS, the same frame rendered twice sometimes has a few
-            // pixels 1/255 apart, with the earlier upload code too.
+            // pixels 1/255 apart.
             if (largest > 1) {
               failures.add(
                 '$at: page $p differs in $differ bytes, up to $largest/255, '
@@ -147,8 +147,8 @@ Future<void> main() async {
       fresh.dispose();
     }
     // Check that the frames crossed the thresholds. The largest grows the
-    // buffer and the texture to over 1 MB, and to over 5 times the rows of
-    // the smallest, which shrinks them back.
+    // buffer and the texture to over 1 MB, and to at least 6 times the rows
+    // of the smallest, which shrinks them back.
     const rowBytes = 16 << 12;
     final rows = [for (final s in sizes) (s + rowBytes - 1) ~/ rowBytes];
     // ignore: avoid_print

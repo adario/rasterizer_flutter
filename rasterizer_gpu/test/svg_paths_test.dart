@@ -116,7 +116,9 @@ void main() {
         '<rect x="5" y="5" width="10" height="10"/>',
         root: 'width="64" height="48"',
       ),
-      // vector_graphics_compiler needs a viewBox or a width and a height.
+      // vector_graphics_compiler can't parse an SVG with neither a viewBox
+      // nor a size, and makes a missing width or height infinite. SvgPaths
+      // sets them to 0, as NanoSVG reads them.
       'no viewBox nor size': svg(
         '<rect x="5" y="5" width="10" height="10"/>',
         root: '',

@@ -5,8 +5,8 @@
 // rasterized into. A run drawn with a paint draws its parts' images with
 // that paint. The test compares that with the same run drawn into a layer
 // with the paint, clipped to the run's parts, over a background so that
-// blend modes show. It does so for a run of one part, drawn as an image, and
-// a run of two, drawn as an atlas.
+// blend modes show. It does so for a run of one part and a run of two, which
+// draws each part as an image of its own.
 //
 // It also checks entries' color transforms, which the core applies to each
 // path's color. It compares them with each entry drawn in a layer with the

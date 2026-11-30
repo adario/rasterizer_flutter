@@ -64,9 +64,10 @@ Future<void> main() async {
 
   /// Renders a frame of [runs] runs of [perRun] entries each, for [viewport].
   ///
-  /// With [place], each run is placed on the atlas as it ends, as games do.
-  /// Otherwise, the frame packs them all as it renders. With [trim], it asks
-  /// for a trim while it builds the frame.
+  /// With [place], each run is placed on the atlas as it ends, as in apps
+  /// that draw each run while painting. Otherwise, the frame packs them all
+  /// as it renders. With [trim], it asks for a trim while it builds the
+  /// frame.
   RasterizerFrame frame(
     RasterizerRenderer renderer,
     RasterizerPixelSize viewport,
@@ -169,8 +170,9 @@ Future<void> main() async {
         }
         // Pages of other sizes round the runs' transforms differently, so
         // antialiasing can differ slightly. As in the golden tests' atlas
-        // check, the tolerance applies to all the frame's parts together, as
-        // a part may be only a few pixels.
+        // check, at most 1 pixel in 10,000 may differ by over 8/255. Here
+        // that applies to all the frame's parts together, as a part may be
+        // only a few pixels.
         final diff = GoldenDiff(expected[k], actual[k]);
         over8 += diff.over8;
         area += expected[k].width * expected[k].height;
@@ -293,8 +295,8 @@ Future<void> main() async {
       } finally {
         renderer.dispose();
       }
-      // About 1200 frames, with checks, take 25 s on macOS and about a minute
-      // on the Android emulator.
+      // About 1300 frames, many of them read back and checked against a fresh
+      // renderer, can take longer than the default timeout.
     }, timeout: const Timeout(Duration(minutes: 5)));
   }
 }

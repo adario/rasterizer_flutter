@@ -2,15 +2,14 @@
 // GPU renderer can render:
 //   flutter test integration_test/format_probe_test.dart -d <device>
 //
-// On OpenGL ES, as on an Android emulator built with
-// IMPELLER_BACKEND=opengles, the first GPU renderer created runs the probe,
-// and a failure switches the renderers to r16g16b16a16Float, which it then
-// checks too. There, support also checks that textures can be 4096 pixels
-// wide, and a renderer whose pipelines don't compile in time falls back to
-// the canvas renderer, unless it's created for its backend, when creating it
-// throws. Elsewhere, no renderer runs the probe, so the test runs
-// it on its own, as it must pass there too. defer_test.dart checks that the
-// renderers draw before the first frame.
+// On OpenGL ES, as on the Android emulator by default, the first GPU renderer
+// created runs the probe, and a failure switches the renderers to
+// r16g16b16a16Float, which it then checks too. There, support also checks
+// that textures can be 4096 pixels wide, and a renderer whose pipelines don't
+// compile in time falls back to the canvas renderer, unless it's created for
+// its backend, when creating it throws. Elsewhere, no renderer runs the
+// probe, so the test runs it on its own, as it must pass there too.
+// defer_test.dart checks that the renderers draw before the first frame.
 import 'dart:async';
 
 import 'package:flutter/widgets.dart';

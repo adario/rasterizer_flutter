@@ -5,9 +5,9 @@
 // A GTK app sets the C locale from the user's. NanoSVG read opacities,
 // lengths and the viewBox with sscanf, which follows the locale's decimal
 // point. So under a locale whose decimal point is a comma, such as en_DK or
-// de_DE, 0.5 read as 0: translucent paths vanished, and the OpenGL ES
-// self-tests failed on Linux. The test needs such a locale installed, and
-// skips its checks under one where there's none.
+// de_DE, 0.5 read as 0, and translucent paths vanished. NanoSVG now reads
+// them with its own parser, which always takes a '.'. The second test needs
+// such a locale installed, and skips its checks without one.
 
 import 'dart:ffi';
 import 'dart:io';

@@ -42,7 +42,7 @@ List<Polyline> flatten(ui.Path path, double tolerance) =>
     unpack(PathContours([path], tolerance: tolerance)).single;
 
 /// Returns the tolerance for paths [side] units long, drawn at most [maxSize]
-/// pixels long: 1/4 of a pixel, as the mesh renderer uses.
+/// pixels long: 1/4 of a pixel, as the GPU renderers use.
 double toleranceFor(double side, double maxSize) => 0.25 * side / maxSize;
 
 /// Returns the signed area of [polyline], positive if it goes clockwise with y
@@ -94,7 +94,8 @@ double distanceToPolyline(ui.Offset p, List<ui.Offset> points, bool closed) {
 /// Returns how far [path]'s contours and [polylines] get from each other.
 ///
 /// It measures from points every [step] along [path] to the polylines, and
-/// from points along the polylines' segments back to those points.
+/// from points along the polylines' segments back to the polyline through
+/// those points.
 double deviation(ui.Path path, List<Polyline> polylines, double step) {
   final samples = dense(path, step);
   expect(polylines, hasLength(samples.length));
@@ -141,8 +142,8 @@ Future<Uint8List> fill(ui.Path path, double scale, int size) async {
 }
 
 void main() {
-  // Shapes 3 units wide, as Forge2D bodies are, drawn at most 512 pixels
-  // wide.
+  // Shapes 3 units wide, such as physics bodies sized in meters, drawn at
+  // most 512 pixels wide.
   const side = 3.0;
   final tolerance = toleranceFor(side, 512);
   const center = ui.Offset(1.5, 1.5);

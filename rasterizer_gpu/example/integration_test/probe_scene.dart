@@ -10,7 +10,8 @@ import 'package:rasterizer_gpu_example/goldens.dart';
 
 export 'package:rasterizer_gpu/src/format_probe.dart' show probeSize, probeSvg;
 
-/// Returns the probe's scene, parsed for [gpu] with the renderer [backend].
+/// Returns the probe's scene, parsed for [backend], or by default for [gpu]
+/// where it's supported.
 RasterizerScene probeScene({
   RasterizerBackend? backend,
   RasterizerBackend gpu = RasterizerBackend.gpu,
@@ -21,8 +22,8 @@ RasterizerScene probeScene({
   maxSize: gpu == RasterizerBackend.mesh ? probeSize.toDouble() : null,
 );
 
-/// Renders [scene] in a frame of [renderer] the probe's size, and returns
-/// the run.
+/// Renders [scene] with [renderer], in a frame of the probe's size, and
+/// returns the run.
 RasterizerRun renderProbe(RasterizerRenderer renderer, RasterizerScene scene) {
   final frame = renderer.beginFrame(probeSize, probeSize);
   final run = frame.addRun()..add(scene, 1, 0, 0, 1, 0, 0);

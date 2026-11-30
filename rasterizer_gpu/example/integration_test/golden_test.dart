@@ -4,9 +4,9 @@
 //     [--dart-define=UPDATE_GOLDENS=true]
 // They don't run in flutter_tester. On macOS, its Impeller renders through
 // Metal too, but its antialiasing differs slightly from the app's, and the
-// app's is what matched the original renderer. On iOS, from a clean checkout,
-// build the app once first (flutter build ios): flutter test checks the
-// assets before the build hook has written the shader bundle.
+// app's is what matched the original renderer. From a clean checkout, build
+// the app once first, on any platform (flutter build <platform>): flutter
+// test checks the assets before the build hook has written the shader bundle.
 //
 // The goldens are the app's goldens/<platform>/ assets (see goldenSet). The
 // tests write failing renders and their diffs, or every render with
@@ -27,8 +27,10 @@
 // The canvas renderer's renders are checked against the GPU goldens, with
 // their own tolerance, and never written as goldens. The mesh renderer has
 // its own goldens, mesh_<name>.png, and its renders are checked against the
-// GPU goldens too, with the canvas renderer's tolerance. On OpenGL ES, build
-// the Android app with IMPELLER_BACKEND=opengles.
+// GPU goldens too, with the canvas renderer's tolerance. On the Android
+// emulator, build the app with IMPELLER_BACKEND=vulkan or
+// IMPELLER_BACKEND=opengles to pick Impeller's backend, and so the golden
+// set. Without it, Flutter picks OpenGL ES there.
 //
 // On the web, with the chrome device of the repository's tool/device_tests.py,
 // only the canvas renderer draws, checked against the macos goldens. The log

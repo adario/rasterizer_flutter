@@ -2,8 +2,9 @@
 // this package's folder:
 //   flutter test test/rasterizer_canvas_test.dart
 //
-// It checks which draws share a run, how paints draw, and runs that end
-// under a transform that can't be inverted, or under perspective.
+// It checks which scene draws share a run (the scenes that the renderer
+// draws as one image), how paints draw, runs that end under a transform that
+// can't be inverted or under perspective, and the clips that runs take.
 
 import 'dart:convert';
 import 'dart:typed_data';
@@ -528,8 +529,8 @@ void main() {
 
     test('runs ending at scale 0 keep their order and paints', () async {
       final faded = ui.Paint()..color = const ui.Color(0x80ffffff);
-      // srcIn, which no color transform folds, so the run draws it in a
-      // layer.
+      // srcIn scales alpha, so it can't be a color transform, and the run
+      // draws it in a layer.
       final tinted = ui.Paint()
         ..colorFilter = const ui.ColorFilter.mode(
           ui.Color(0xff00ff00),
@@ -649,6 +650,8 @@ void main() {
         canvas.clipRect(const ui.Rect.fromLTRB(2, 3, 12, 13));
         _svg.render(canvas, 10);
       });
+      // The viewport starts at the canvas's origin at begin, so the move by 5
+      // doesn't shift the clip.
       expect(clipped, [const ui.Rect.fromLTRB(4, 6, 24, 26)]);
     });
 

@@ -4,7 +4,7 @@
 // The probe doesn't parse probeSvg: src/ra_probe_scene.hpp builds its
 // shapes, so that a parser's bug can't fail the probe. The scene must still
 // be probeSvg's. And at each pixel that the probe checks, the SVG's paths
-// over it, composited as the GPU does, must give the colour that the check
+// over it, composited as the GPU does, must give the color that the check
 // expects.
 
 import 'dart:typed_data';

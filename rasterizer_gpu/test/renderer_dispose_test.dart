@@ -4,8 +4,9 @@
 //   flutter test --enable-impeller --enable-flutter-gpu \
 //     test/renderer_dispose_test.dart
 //
-// A GPU run's images are disposed of with its renderer, and a canvas run
-// draws as they do. The GPU renderers' tests skip without Flutter GPU.
+// A GPU run's images are disposed of with its renderer, so they can't draw.
+// A canvas run throws too, so that every renderer behaves alike. The GPU
+// renderers' tests skip without Flutter GPU.
 
 import 'dart:convert';
 import 'dart:typed_data';

@@ -143,8 +143,8 @@ List<double> _rounded(Float32List m) => [
 void main() {
   group('RasterizerColorTransform', () {
     test('mode filters, premultiplied', () {
-      // Green at 0.8 alpha. srcATop keeps the alpha, and mixes in 0.8 green
-      // times it.
+      // Green at 0.8 alpha. srcATop keeps each pixel's alpha, and mixes in
+      // 0.8 green times that alpha.
       expect(_rounded(_tint.values), [
         0.2, 0, 0, 0, //
         0, 0.2, 0, 0.8,
@@ -305,8 +305,8 @@ void main() {
       final diff = _maxDiff(actual, expected);
       // ignore: avoid_print
       print('  max diff $diff/255');
-      // The reference's nested layers each round to 8 bits. So it may differ
-      // by 2 on Skia, and by 3 on Impeller.
+      // The reference's nested layers each round to 8 bits, so its pixels may
+      // differ by a few levels.
       expect(diff, lessThanOrEqualTo(3));
       expect(actual.any((v) => v != 0), isTrue);
     });
