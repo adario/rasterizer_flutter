@@ -6,7 +6,7 @@
 </p>
 
 <p align="center">
-Draws SVGs and paths in your <a href="https://github.com/flame-engine/flame">Flame</a> games on the GPU, with the renderers of <a href="https://github.com/adario/rasterizer_flutter/tree/main/rasterizer_gpu">rasterizer_gpu</a>.
+Adds support to draw SVGs and paths in your <a href="https://github.com/flame-engine/flame">Flame</a> games on the GPU using the <a href="https://github.com/adario/rasterizer_flutter/tree/main/rasterizer_gpu">rasterizer_gpu</a> library.
 </p>
 
 <p align="center">
@@ -22,9 +22,10 @@ Draws SVGs and paths in your <a href="https://github.com/flame-engine/flame">Fla
 
 # flame_rasterizer
 
-Flame components that draw SVGs and paths with rasterizer_gpu's renderers. The mesh renderer, the
-default, imports each SVG or path once into triangles that stay on the GPU, and draws each run of
-consecutive vector components as one image, sharp at any zoom.
+This package provides Flame components that draw SVGs or paths with the rasterizer_gpu renderers.
+The (default) mesh renderer imports each SVG or path once, converting it into triangles that stay
+on the GPU, and draws each run of consecutive vector components as one image, sharp at any zoom.
+Where the GPU renderers can't draw, the Canvas renderer draws instead.
 
 Supported platforms:
 
@@ -37,12 +38,11 @@ Supported platforms:
 | Linux    | ✅        |
 | Web      | ⚠️¹       |
 
-⚠️¹ On the web, the canvas renderer draws the vectors with `dart:ui`, without Flutter GPU.
-
+⚠️¹ On the web, the Canvas renderer draws the vectors with `dart:ui`, without Flutter GPU.
 
 ## Prerequisites
 
-rasterizer_gpu isn't on pub.dev yet, so neither is flame_rasterizer. Add it from this repository:
+rasterizer_gpu isn't on pub.dev yet and neither is flame_rasterizer. Add it from this repository:
 
 ```yaml
 dependencies:
@@ -52,18 +52,16 @@ dependencies:
       path: flame_rasterizer
 ```
 
-It needs Flame's main branch, as the [docs](doc/getting_started.md#installation) say.
+Currently, as mentioned in the [docs](doc/getting_started.md#installation), the package needs Flame's main branch.
 
-Then turn on Flutter GPU in the app:
+The [rasterizer_gpu](https://github.com/adario/rasterizer_flutter/tree/main/rasterizer_gpu) library uses Flutter GPU, which must be enabled in the app on most platforms:
 
-- **iOS and macOS:** `FLTEnableFlutterGPU` in the app's `Info.plist`.
+- **iOS and macOS:** add a Boolean `FLTEnableFlutterGPU` property in the app's `Info.plist`.
 - **Linux:** `fl_dart_project_set_enable_flutter_gpu` in the app's runner,
   `linux/runner/my_application.cc`.
 - **Windows:** `project.set_enable_flutter_gpu(true)` in the app's runner,
   `windows/runner/main.cpp`.
 - **Android and web:** nothing to set up.
-
-Where the GPU renderers can't draw, the canvas renderer draws instead.
 
 The [example](example)'s Svg Renderers use case compares rasterizer_gpu's renderers with
 flame_svg.

@@ -15,22 +15,21 @@ loaded for the other throws.
 Other members tune the renderer. The game reads `rasterizerGpu`, `rasterizerMeshSamples` and
 `rasterizerSlots` once, when it creates the renderer:
 
-- `rasterizerMeshSamples` is the mesh renderer's samples per pixel, 4 or 1. With 4, the default, it
-  antialiases edges with MSAA, where the device supports offscreen MSAA. With 1, it draws them
-  aliased, which costs less GPU time where many SVGs overlap.
+- `rasterizerMeshSamples` is the mesh renderer's samples per pixel, 4 or 1. With 4 (the default) it
+  antialiases edges with MSAA, if the device supports offscreen MSAA. With 1, it draws them
+  aliased, which costs less GPU time if many SVGs overlap.
 - `rasterizerSlots` is the number of frames in flight, 2 by default. Each one costs its own atlas
   pages or targets. An app that captures the game's frames after they're drawn, such as with
   `RepaintBoundary.toImage`, needs 3.
-- `rasterizerCurves`, a field that's true by default, has the atlas renderer draw curves as
-  quadratics rather than line segments. The mesh renderer ignores it.
-
+- `rasterizerCurves`, a field that's true by default, makes the atlas renderer draw curves as
+  quadratics rather than line segments; the mesh renderer ignores it.
 
 ## RasterizerSvg
 
-`RasterizerSvg.load`'s `maxSize` is the largest size, in device pixels, at which the game draws the
-SVG's longer side. It defaults to the view's longer side, for a full-screen SVG. Pass the largest
-size the game draws it at, such as its component's longer side times the camera's largest zoom and
-the device pixel ratio: `RasterizerSvg.load('assets/coin.svg', maxSize: 64 * 4 * ratio)`.
+`RasterizerSvg.load`'s optional `maxSize` is the largest size, in device pixels, at which the game
+draws the SVG's longer side. It defaults to the view's longer side, for a full-screen SVG.
+Pass the largest size the game draws it at, such as its component's longer side times
+the camera's largest zoom and the device pixel ratio: `RasterizerSvg.load('assets/coin.svg', maxSize: 64 * 4 * ratio)`.
 
 The mesh renderer flattens the SVG's curves once, for that size, to within 1/4 of a pixel. It then
 draws the same triangles at every size, with no level of detail. Drawn larger, the curves show their
@@ -48,17 +47,16 @@ can also draw an SVG from its own `render`, with `svg.render(canvas, size)`.
 ## SvgHitbox
 
 `SvgHitbox(svg.outline, size: size)` is a Flame `PathHitbox` in the shape of the SVG's paths, for
-collisions that follow them rather than the SVG's rectangle. Add it to the `RasterizerSvgComponent`.
-The hitbox stretches to the component's size, as the SVG does, also when that size changes.
+collisions that follow them rather than the SVG's rectangle: add it to the `RasterizerSvgComponent`.
+The hitbox stretches to the component's size, as the SVG does (also when that size changes).
 
 - `svg.outline`, rasterizer_gpu's `SvgOutline`, holds the SVG's paths. The first time it's read, it
   parses them in Dart, whatever the renderer.
 - Filled paths collide over their area. Paths that are only stroked collide along the middle of the
   stroke, and their open contours don't collide at all.
 - Hitboxes made from the same outline at the same size share their polygons. The outline keeps the
-  polygons of its last 8 sizes, so a game can make hitboxes over and over, as for spawned enemies,
-  at almost no cost.
-
+  polygons of its last 8 sizes, so a game can make hitboxes over and over at almost no cost, e.g.
+  when spawning multiple, different-sized enemies in a swarm.
 
 ## Paints and effects
 
@@ -70,19 +68,18 @@ work on it, as does its `paint:` argument. Any component can pass a paint with
   in a sprite. Components that differ only by opacity share a run, so fading many costs next to
   nothing.
 - Its tint (`tint`, `ColorEffect`) and hue (`HueEffect`) filter each of the SVG's paths, to the
-  colors a sprite's pixels would get. Components that differ only by them share a run too, so
+  colors a sprite's pixels would get. Components that differ only by tint/hue share a run too, so
   tinting many costs next to nothing.
 - `RasterizerSvgComponent` makes those filters with `RasterizerColorTransform`, the only filters
   flame_rasterizer can read back. Another paint can take one too, such as a grayscale matrix:
   `paint.colorFilter = RasterizerColorTransform.matrix(…)!.filter`. A component of your own with
-  `HasPaint` that draws with `svg.render` makes its tint and hue the same way with the
+  `HasPaint` that draws with `svg.render` can create its tint and hue the same way with the
   `ColorTransformEffects` mixin.
-- A matrix's results, such as a hue's, are clamped per path. Along the antialiased edges between
-  paths, that differs from a sprite by up to 40/255, for a hue of 2 radians. A tint is exact.
-- The paint's other fields apply to the run's image, as to a sprite: other color filters (such as
+- A matrix results, such as a hue's, are clamped per path. Along the antialiased edges between
+  paths, that differs from a sprite for "large" hues; by contrast, a tint is exact.
+- The paint other fields apply to the run's image as to a sprite: other color filters (such as
   `modulate`, which changes alpha), an image filter (such as a blur), a blend mode, and inverted
-  colors. Each different one starts a run.
-
+  colors. Each different one starts a new run.
 
 ## RasterizerPathComponent
 
@@ -93,42 +90,42 @@ an SVG of its path would, with one `<path>` per paint layer, such as
 first time it's drawn, it imports its path, with its paint layers, for the game's renderer. Its
 polygons and `containsPoint` are `PathComponent`'s.
 
-- Its `maxSize` is the largest size, in device pixels, at which the game draws its path's longer
-  side, as for `RasterizerSvg.load`: the path's longer side times its scale, the camera's largest
+- Its `maxSize` is the largest size, in device pixels, at which the game draws its path longer
+  side, as for `RasterizerSvg.load`: the path longer side times its scale, the camera's largest
   zoom and the device pixel ratio.
 - Its path must not change: the GPU renderers flatten it once (see [rasterizer_gpu's
   README](https://github.com/adario/rasterizer_flutter/blob/main/rasterizer_gpu/README.md#paths)).
 - Sampling its polygons can cost more than the rest of its construction, up to milliseconds for a
-  complex path. Components of one path share that work when each gets the same path and `polygons:
-  polygons`, from one `polygons = path.toPolygons()`.
+  complex path. Components of one path share that work when each gets the same path and polygons
+  from one `polygons = path.toPolygons()`.
 - Components made with the same `Path` object share an import while they draw it for the same
   renderer, with the same `maxSize`, glow and paint layers. Without paint layers, their paints
-  must also match in the fields that draw as a layer's. So make a shape's components from one
-  path, size them with `scale`, and they cost one import.
-- Its paint layers are the content, as an SVG's paths are. Changing one imports the path again,
-  without flattening it again. It applies a layer's own color filter, if
-  `RasterizerColorTransform` made it, to the layer's color.
-- It draws its `paint` over the layers, as a `RasterizerSvgComponent` does over its SVG.
+  must also match in the fields that draw as a layer's. Creating a shape's components from one
+  path and sizing them with `scale` costs only one import.
+- Its paint layers are the content, as an SVG's paths are. Changing a layer imports the path
+  again, without flattening it again. It applies a layer's own color filter (if
+  `RasterizerColorTransform` created it) to the layer's color.
+- The component draws its `paint` over the layers, as a `RasterizerSvgComponent` does over its SVG.
   `OpacityEffect`, `ColorEffect`, `HueEffect` and `tint` fade and filter each layer in the run,
-  with no new import, so faded and tinted components share runs and imports. The paint's other
-  fields apply to an image, which starts a run.
+  with no new import, so faded and tinted components share runs and imports. The paint other
+  fields apply to an image, which _does_ start a run.
 - Without paint layers, its paint does both jobs. Its color's RGB, style, strokes, antialiasing
   and shader are the content. Its alpha and other fields are drawn over it.
-- So it differs from Flame's `PathComponent`, which doesn't draw its `paint` when it has paint
+- This _differs_ from Flame's `PathComponent`, which doesn't draw its `paint` when it has paint
   layers. Effects show on it with layers, and `hue` leaves the layers' own filters alone. Fade it
   with an `OpacityEffect` on the component, rather than on `opacityProviderOfList()`, which fades
   its layers and its paint, and imports the path each frame.
 - `glow: RasterizerGlow(radius)` adds a neon glow around its path: a halo, and a near-white core
   down its strokes. The glow is made at import, so its opacity and tint follow the component's.
-  Only the mesh renderer draws it. The atlas and canvas renderers draw the path without it.
-- While the GPU renderers can't draw a layer (rasterizer_gpu's `RasterizerScene.canDraw`), such as
+  Only the mesh renderer draws it: the atlas and canvas renderers draw the path without the glow.
+- When the GPU renderers can't draw a layer (rasterizer_gpu's `RasterizerScene.canDraw`), such as
   one with another color filter, a shader, or a hairline stroke, the component draws its layers
   with `Canvas.drawPath`, as Flame's does, with its `paint` over them. That ends the run.
 
 
 ## RasterizerPolygonsComponent
 
-`RasterizerPolygonsComponent` draws a `RasterizerPolygons`, rasterizer_gpu's shape made of polygons,
+`RasterizerPolygonsComponent` draws a `RasterizerPolygons` (rasterizer_gpu's shape made of polygons)
 the way a `RasterizerPathComponent` without paint layers draws a path. Use it for shapes that a game
 rebuilds often, such as every frame. The GPU renderers draw polygons without flattening them into
 lines, and the component doesn't make hit-test polygons, as Flame's `PathComponent` does. Its size

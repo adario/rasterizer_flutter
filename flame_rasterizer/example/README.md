@@ -2,7 +2,7 @@
 
 [flame_rasterizer](..)'s example app. It shows flame_rasterizer's SVGs next to flame_svg's, in a
 [Widgetbook](https://pub.dev/packages/widgetbook) laid out as Flame's own examples are. Run it with
-`flutter run -d <macos | chrome | an iPhone | emulator-5554 | linux | windows>`. On an iPhone, pick your development
+`flutter run -d <macos | chrome | iPhone/Android ID | Simulator/emulator ID | linux | windows>`. On an iPhone, pick your development
 team in Xcode first (Runner ▸ Signing & Capabilities), as the project has none.
 
 On Linux, the app's sounds go through flame_audio's audioplayers_linux, which builds against GStreamer. On Debian or
@@ -108,6 +108,7 @@ rotating a little later. Its knobs, in Widgetbook's panel, pick:
   (mesh) and GLES (atlas) on OpenGL ES. Links keep the labels GPU (mesh), GPU (atlas) and Flame SVG, so that a link
   picks the same entry on every device and in every use case. A link to an inactive GPU entry draws with Canvas.
   Widgetbook's dropdown can't make an entry inactive, so this knob is the example's own (`commons/renderer_knob.dart`).
+
 - **Svg**: one of the 22 SVGs in `assets/svgs/`, loaded into the running game.
 - **SVG Number**: the number of SVGs in the ring, from 10 to 500, 100 by default.
 - **Fade SVGs**: off by default. Each SVG in the ring is fainter than the one before, through its paint's opacity.

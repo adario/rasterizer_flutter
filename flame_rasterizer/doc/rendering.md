@@ -5,13 +5,12 @@
 
 Runs split only where the game draws something else between vector components, such as a sprite,
 text, or a path component drawn with `Canvas.drawPath`. A clip or a layer (`saveLayer`) between
-them splits them too, and so do paints that differ by more than opacity, tint and hue. Transforms
+them splits runs too, and so do paints that differ by more than opacity, tint and hue. Transforms
 don't split runs.
 
-So give vector components a priority above the canvas-drawn components they don't overlap, such as
-SVG bodies above a `Forge2DGame`'s balls and walls. They then draw in one run, rather than in one
-run each where the tree's order puts other bodies between them.
-
+The suggested approach is giving vector components a priority above the canvas-drawn components
+they don't overlap: they then draw in one run, rather than in one run each where the tree's order
+puts other bodies between them.
 
 ## Costs
 
@@ -22,18 +21,18 @@ run each where the tree's order puts other bodies between them.
   change, every target shrinks to what its run needs at the end of the next 120 frames.
 - **With the atlas renderer,** each run costs a rectangle of the atlas, the size of its components'
   bounds on screen. The whole frame costs one render per atlas page, usually one. Atlas pages grow
-  at once to what a frame needs. They shrink after 120 frames that all needed less than half of
-  them, or after a rotation or a window resize.
+  at once to what a frame needs. They shrink after 120 frames where each frame needed less than
+  half of the pages, or after a rotation or a window resize.
 - **`rasterizer?.trimAtlas()`** shrinks the atlas pages to the last frame's needs at once, and frees
   the pages it didn't need. With the mesh renderer, it frees the run targets, which later frames
-  make again as needed. Call it when the game knows its frames got lighter, such as at a level
+  make again as needed. Use it when the game knows its frames got lighter, such as during a level
   change (see [rasterizer_gpu's
   README](https://github.com/adario/rasterizer_flutter/blob/main/rasterizer_gpu/README.md)).
 
 
 ## How it works
 
-While the game draws its tree, `HasRasterizer` wraps the game's canvas in a `RasterizerCanvas`.
+When the game draws its tree, `HasRasterizer` wraps the game's canvas in a `RasterizerCanvas`.
 Vector components draw nothing into it. Instead, each adds an entry to the current run, with the
 canvas's transform at that point. That transform already includes Flame's component, parent and
 camera transforms, perspective included.
@@ -42,33 +41,32 @@ Anything else drawn ends the run first. The `RasterizerCanvas` then places the r
 target with the mesh renderer, or in the atlas with the atlas renderer (rasterizer_gpu's
 `RasterizerRun.place`), and draws its image into the real canvas, before the other draw. Clips,
 layers, and the restores that undo them end runs too, as the `RasterizerCanvas` draws a run's image
-under the canvas state at the run's end.
+using the canvas state at the run's end.
 
 After the tree, the mixin renders the frame once, before Flutter rasterizes the picture that draws
-the runs' images. With the canvas renderer, each run draws its entries into the real canvas when it
-ends, and there's nothing to render.
-
+the runs' images. With the Canvas renderer, each run draws its entries into the real canvas when it
+ends and there's nothing else left to render.
 
 ## Limits
 
 - **Pictures of their own:** vector components drawn into a picture of their own, as by a
-  `Snapshot`, a camera's post process or a Flame `Layer`, draw their paths there with dart:ui, as
-  the canvas renderer does, without a GPU image. With a GPU renderer, each SVG is first parsed in
-  Dart for that. Drawing then costs what the canvas renderer's does, so a post process over
-  thousands of SVGs is slower than the game's own canvas.
-- **Perspective:** the mesh and canvas renderers draw vector components under perspective, such as
-  from a `Rotate3DDecorator`, exactly, in their run. The atlas renderer draws each one in a run of
+  `Snapshot`, a camera's post process or a Flame `Layer`, draw their paths there with `dart:ui`, as
+  the Canvas renderer does, without a GPU image. With a GPU renderer, each SVG is first parsed in
+  Dart; drawing then costs what the Canvas renderer's does, so a post process over thousands
+  of SVGs is slower than the game's own canvas.
+- **Perspective:** the mesh and Canvas renderers draw vector components under perspective (such as
+  from a `Rotate3DDecorator`) exactly, in their run. The atlas renderer draws each one in a run of
   its own, warped. It renders the image flat, at the perspective's scale at its center, then
-  resamples it. So the image is a little softer than a flat one. And what the flat image would put
-  outside the game's area isn't drawn, which can lose a sliver of a component turned strongly near
+  resamples it: the image is a little softer than a flat one. Also, what the flat image would put
+  _outside_ the game's area isn't drawn, which can lose a sliver of a component turned strongly near
   the edge.
 - **Off the pixel grid:** in a game placed off the device pixel grid, such as a `GameWidget` at a
   fractional offset, the GPU renderers snap the vectors to the nearest device pixel. They stay
-  sharp, but up to half a pixel off from the game's other content. The canvas renderer doesn't snap.
-  Full-screen games are on the grid.
+  sharp, but up to half a pixel off from the game's other content; the Canvas renderer doesn't snap.
+  Full-screen games are always on the grid.
 - **Large games:** a game larger than its renderer allows (`rasterizer?.maxViewportSize`: 8192
   device pixels a side, or 4096 on OpenGL ES) has its vectors rendered at a lower pixel ratio, to
-  fit. Their images are then scaled up, so they look a little softer.
+  fit. Their images are then scaled up, so they might look a little blurry.
 - **Drawing differences:** no renderer applies an SVG's clip paths. Neither GPU renderer draws the
   caps of a zero-length subpath (a dot). With the mesh renderer, strokes thinner than a pixel on
   screen come out dotted. The atlas renderer draws bevel joins as miters, with its own miter limit.
@@ -76,5 +74,5 @@ ends, and there's nothing to render.
   [rasterizer_gpu's
   README](https://github.com/adario/rasterizer_flutter/blob/main/rasterizer_gpu/README.md).
 - **Changed paths:** changing a `RasterizerPathComponent`'s path after it's drawn is undefined. The
-  GPU renderers keep drawing it as it was, and the canvas renderer as it was or as it is. Give a
-  changed shape a new path, and a new component.
+  GPU renderers keep drawing it as it was, and the Canvas renderer as it was or as it is. Use a
+  new path and component for a changed shape, or use `RasterizerPolygonsComponent` instead.
