@@ -1,7 +1,7 @@
 # Design
 
 This page explains why the packages are built the way they are. [rasterizer_gpu's README](rasterizer_gpu/README.md)
-and [flame_rasterizer's](flame_rasterizer/README.md) describe how each renderer works, and their APIs.
+and [flame_rasterizer's docs](flame_rasterizer/doc/flame_rasterizer.md) describe how each renderer works, and their APIs.
 [Measurements](#measurements), at the end, has the numbers behind these choices.
 
 ## The workload

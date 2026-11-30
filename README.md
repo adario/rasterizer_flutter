@@ -22,9 +22,17 @@ The repository also has three apps:
 - **[rasterizer_gpu/example](rasterizer_gpu/example)** shows an SVG to pan and zoom, runs an atlas benchmark, and holds
   rasterizer_gpu's golden tests.
 - **[flame_rasterizer/example](flame_rasterizer/example)** is a Widgetbook of SVG examples and games, laid out like
-  Flame's examples. A knob picks what draws them: one of flame_rasterizer's renderers, or flame_svg.
-- **[flame_rasterizer/benchmark](flame_rasterizer/benchmark)** has a demo, a benchmark against flame_svg, and a
-  correctness check.
+  Flame's examples. In each use case, a knob picks what draws them: rasterizer_gpu's mesh, atlas or canvas renderer,
+  or flame_svg.
+  - a ring of up to 500 SVGs;
+  - SVGs that collide through `SvgHitbox`es;
+  - SVGs, or their outlines as paths, tinted while they collide;
+  - SVG bodies in a `Forge2DGame`, which collide as the convex pieces of their outlines;
+  - three games: a shooter drawn with SVGs, a tube shooter drawn with paths, and a pinball with SVG bodies.
+
+  Each has live Zoom and Speed knobs, and a status bar with frame times and the renderer's numbers.
+- **[flame_rasterizer/benchmark](flame_rasterizer/benchmark)** has a demo, a benchmark against flame_svg, and a check
+  that compares the Flame frame with the same frame composed directly with rasterizer_gpu.
 
 **Status:** a prototype at version 0.0.1, not on pub.dev. Use it from this repository, as a git dependency. Its APIs may
 still change.
@@ -115,7 +123,7 @@ The app needs:
 ## Use
 
 [rasterizer_gpu's README](rasterizer_gpu/README.md#use) covers scenes, frames and runs.
-[flame_rasterizer's](flame_rasterizer/README.md#use) covers `HasRasterizer`, `RasterizerSvg`, `RasterizerSvgComponent`,
+[flame_rasterizer's docs](flame_rasterizer/doc/components.md) cover `HasRasterizer`, `RasterizerSvg`, `RasterizerSvgComponent`,
 `RasterizerPathComponent`, `RasterizerPolygonsComponent` and `SvgHitbox`.
 
 ## Differences from upstream

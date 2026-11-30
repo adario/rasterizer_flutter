@@ -39,7 +39,7 @@ Below, `<device>` is `macos`, an iOS udid or `emulator-5554`.
 - **`flutter test integration_test/check_test.dart -d <device> [--dart-define=BACKEND=atlas|canvas]`** runs the check
   as a test, at 4 times, so at camera zooms from 0.5 to 1.6 times the zoom that fits the world.
 - **`flutter test integration_test/limits_test.dart -d <device> [--dart-define=BACKEND=atlas|canvas]`** checks
-  flame_rasterizer's README's Limits. It draws each case with vector components and with Flame's rectangles, and
+  the Limits in flame_rasterizer's [Rendering](../doc/rendering.md#limits) doc. It draws each case with vector components and with Flame's rectangles, and
   compares them: scale 0, mirrored, skewed, clipped, a fixed resolution, perspective, a snapshot, a post process, and
   the game off the pixel grid.
 - **`flutter test integration_test/oversize_test.dart -d <device> [--dart-define=BACKEND=atlas]`** checks a game wider

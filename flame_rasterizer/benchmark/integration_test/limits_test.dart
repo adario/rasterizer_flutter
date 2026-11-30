@@ -1,5 +1,5 @@
-// Checks the cases in the Limits section of flame_rasterizer's README, in the
-// app:
+// Checks the cases in the Limits section of flame_rasterizer's
+// doc/rendering.md, in the app:
 //   flutter test integration_test/limits_test.dart \
 //     -d <macos|iOS udid|emulator-5554> [--dart-define=BACKEND=atlas|canvas]
 //
