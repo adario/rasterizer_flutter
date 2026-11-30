@@ -159,8 +159,8 @@ void main() {
     await tester.pumpWidget(const SizedBox());
   });
 
-  // The SVGs it has stay, shrunk to make room, and their hitboxes shrink with
-  // them.
+  // The game keeps the SVGs it has, shrunk to make room, and their hitboxes
+  // shrink with them.
   testWidgets('a new SVG number adds SVGs to the game, or removes some', (
     tester,
   ) async {

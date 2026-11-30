@@ -209,7 +209,7 @@ void main() {
     }
 
     await settle();
-    // Off for now: the default stars.
+    // The Stars knob is commented out: the game uses the default stars.
     expect(find.text('Stars'), findsNothing);
     expectGlowKnob(SvgRenderer.rasterizerCanvas);
     await tester.tap(find.byType(DropdownMenu<SvgRenderer>));
@@ -252,8 +252,8 @@ void main() {
     await pumpWhileLoading(tester, () => !first.isLoaded);
     expect(first.shooter.levelIndex, 0);
     expect(knob(), 0);
-    // A round without enemies ends as soon as it begins, and the ship drops,
-    // then flies down a run, with runs on by default, to the next level.
+    // A round without enemies ends as soon as a key starts it. The ship then
+    // drops and, with runs on by default, flies down a run to the next level.
     first.shooter.spawning = false;
     first.shooter.clearSpawns();
     for (var i = 0; i < 100 && first.shooter.state != TubeState.ready; i++) {

@@ -18,12 +18,11 @@ import 'package:integration_test/integration_test.dart';
 
 import 'renderer_status.dart';
 
-// A game loads and runs in seconds, or in half a minute with the canvas
-// renderer on the emulator. With the mesh renderer and the tiger on Linux's
-// llvmpipe, which renders in software, it takes over a minute: 100 tigers
-// take 2 s a frame. A test that takes longer than twice that is stuck. The
-// switching test runs 9 games, 3 of them with the mesh renderer and the
-// tiger.
+// A game loads and runs in seconds, but much longer with the canvas renderer
+// on the emulator, or with the mesh renderer and the tiger on Linux's
+// llvmpipe, which renders in software. The timeouts are about twice the
+// slowest run, so that only a stuck test reaches them. The switching test
+// runs 9 games, 3 of them with the mesh renderer and the tiger.
 const _timeout = Timeout(Duration(minutes: 2));
 const _switchingTimeout = Timeout(Duration(minutes: 8));
 

@@ -1,5 +1,6 @@
 // Checks the Svg Shooter game with each renderer, on a device:
-//   flutter test integration_test/svg_shooter_test.dart -d <macos|emulator-5554>
+//   flutter test integration_test/svg_shooter_test.dart \
+//     -d <macos|emulator-5554>
 //
 // Each game must load, draw and name its renderer in the status bar. It then
 // fires for about two seconds, sweeping from side to side, and must score,

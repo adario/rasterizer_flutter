@@ -11,10 +11,10 @@ import 'package:flutter_test/flutter_test.dart';
 /// Watches [game] after each frame for anything that falls back from the
 /// [expected] renderer.
 ///
-/// It reports a renderer other than [expected], and any path component that
-/// draws with `Canvas.drawPath`, so with no [RasterizerScene], or with a
-/// scene of another renderer. It also stops at the test's end, in case the
-/// test fails before it calls [stop].
+/// It reports a renderer other than [expected], and any shown path component
+/// that has no [RasterizerScene], so it draws with `Canvas.drawPath`, or that
+/// has a scene of another renderer. It also stops at the test's end, in case
+/// the test fails before it calls [stop].
 class FallbackWatch(
   final RasterizerTubeShooterExample game,
   final RasterizerBackend expected,
@@ -83,10 +83,11 @@ class FallbackWatch(
 /// Plays a whole game of [game], tapping at [center] and pumping with
 /// [pumpFor].
 ///
-/// It goes through every [TubeState]: the zoom, a level begun by a tap, and
-/// enemies fought by a finger that sweeps round the rim. Then come a purge, a
-/// lost ship, a cleared round's drop and the next round. It loses the other
-/// lives until Game Over, and starts a new game up to READY.
+/// With the game's runs off, it goes through every [TubeState] but a run's:
+/// the zoom, a level begun by a tap, and play, with a finger that fires while
+/// it drags left and right. Then come a purge, a lost ship, a cleared round's
+/// drop and the next round. It loses the other lives until Game Over, and
+/// starts a new game up to READY.
 Future<void> playWholeGame(
   WidgetTester tester,
   TubeShooterExample game,
@@ -98,8 +99,8 @@ Future<void> playWholeGame(
     expect(game.shooter.state, state);
   }
 
-  // An enemy can destroy the ship at any time, so the game may be in play
-  // already, or waiting on READY again.
+  // The game may still be in play, or wait on READY after the zoom or a lost
+  // ship. An enemy can destroy the ship at any time.
   Future<void> begin() async {
     await pumpFor(
       15,

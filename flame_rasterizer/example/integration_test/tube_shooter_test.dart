@@ -1,5 +1,6 @@
 // Checks the Tube Shooter game on a device:
-//   flutter test integration_test/tube_shooter_test.dart -d <macos|emulator-5554>
+//   flutter test integration_test/tube_shooter_test.dart \
+//     -d <macos|emulator-5554>
 //
 // After a warm-up, it plays a round with the mesh renderer on a closed tube,
 // an open one and a concave one, each with the glow on and off. A round is
@@ -114,8 +115,8 @@ Future<void> pumpFor(
   }
 }
 
-/// Plays a whole game with [renderer]'s GPU renderer, through all its states
-/// but a run's, with runs off.
+/// Plays a whole game with [renderer]'s GPU renderer, with runs off, so
+/// through every state but run and arrive.
 ///
 /// No frame may fall back to the canvas renderer or to `Canvas.drawPath`.
 Future<void> wholeGame(WidgetTester tester, SvgRenderer renderer) async {

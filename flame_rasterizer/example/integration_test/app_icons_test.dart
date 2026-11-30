@@ -154,7 +154,8 @@ const _wheelDrop = 0.23;
 /// flippers.
 const _pinballZoom = 2.0;
 
-/// Readies [game] for its icon as soon as it's made, before it loads.
+/// Readies [game] for its icon as soon as its GameWidget is built, while the
+/// game loads.
 void _prepare(StoryGame game) {
   if (game is TubeHost) {
     game.view.lineWidths = _iconLineWidths;

@@ -2,11 +2,11 @@
 // sheet:
 //   flutter test integration_test/knobs_test.dart -d <emulator-5554|iPhone>
 //
-// Every SVG must be reachable in the Svg menu, the last one too, above the
-// system's bars. The Renderer knob's GPU entries must be active only where
-// their renderers are supported, and the knob must pick the first active
-// one, unless a link picks Canvas. Tube Shooter's Glow knob must show with
-// the first active one.
+// The Svg menu must scroll to its last SVG, and show it above the system's
+// bars, where a tap picks it. The Renderer knob's GPU entries must be active
+// only where their renderers are supported, and the knob must pick the first
+// active one, unless a link picks Canvas. Tube Shooter's Glow knob must show
+// with the first active one.
 import 'package:flame_rasterizer/flame_rasterizer.dart';
 import 'package:flame_rasterizer_example/commons/material.dart';
 import 'package:flame_rasterizer_example/main.dart';

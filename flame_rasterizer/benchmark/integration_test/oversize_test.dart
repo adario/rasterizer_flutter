@@ -23,8 +23,8 @@ import 'package:integration_test/integration_test.dart';
 const _square =
     '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><rect width="100" height="100" fill="#3080ff"/></svg>';
 
-// The game's size, in logical pixels. The width is over any renderer's limit
-// at any pixel ratio.
+// The game's size, in logical pixels. The width is over every GPU renderer's
+// limit, even at a pixel ratio of 1.
 const _width = 9000;
 const _height = 48;
 

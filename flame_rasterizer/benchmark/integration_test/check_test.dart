@@ -12,9 +12,9 @@
 //
 // Both draw with demoGpu: the mesh renderer, or the GPU renderer with
 // BACKEND=atlas. BACKEND=canvas forces the canvas renderer, which also draws
-// wherever the GPU renderers aren't supported. On the Android emulator, the
-// test runs on Vulkan, or on OpenGL ES in an app built with
-// IMPELLER_BACKEND=opengles.
+// wherever the GPU renderers aren't supported. On the Android emulator,
+// Flutter picks OpenGL ES, unless the app is built with
+// IMPELLER_BACKEND=vulkan.
 import 'dart:async';
 
 import 'package:flame_rasterizer/flame_rasterizer.dart';

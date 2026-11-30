@@ -3,11 +3,11 @@
 //   flutter test test/render_test.dart
 //
 // When a component throws while the game draws its tree, the run that ended
-// before must still draw, and the frame must render. A renderer created after
-// the game is removed must be disposed of. A renderer that fails to be
-// created must fall back to the canvas renderer. Settings that the renderer
-// doesn't take must throw, at each frame. And the frame must be at the device
-// pixel ratio of the game's view.
+// before it must still draw, and the frame must render. A renderer created
+// after the game is removed must be disposed of. A renderer that fails to be
+// created must fall back to the canvas renderer. Settings the renderer can't
+// take must throw on every frame. And the frame must be at the device pixel
+// ratio of the game's view.
 
 import 'dart:convert';
 import 'dart:typed_data';
@@ -89,7 +89,8 @@ void main() {
     final renderer = await ready;
     expect(game.rasterizer, isNull);
     expect(() => renderer.beginFrame(_size, _size), throwsStateError);
-    // Read while the game is removed, it also gives a disposed renderer.
+    // Read while the game is removed, rasterizerReady gives another
+    // renderer, also disposed of.
     final removed = await game.rasterizerReady;
     expect(removed, isNot(same(renderer)));
     expect(game.rasterizer, isNull);

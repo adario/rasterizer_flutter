@@ -2,9 +2,9 @@
 //   flutter test test/hitbox_test.dart
 //
 // The hitbox takes the shape of an SVG's paths, from the SVG's outline, which
-// is parsed whatever the backend of the SVG's import. It's stretched to its
-// component's size, as the component draws the SVG. It collides along the
-// paths, not along their rectangle.
+// is parsed in Dart whatever the SVG's backend. The hitbox stretches to its
+// component's size, as the component draws the SVG, and collides along the
+// paths, not along their bounding rectangle.
 
 import 'dart:convert';
 import 'dart:math' as math;
@@ -181,11 +181,13 @@ void main() {
       }
       component.position = Vector2(70, 15);
       expectBounds();
-      // Far out, where a double's 1e-15 would be lost in a float32.
+      // Far from the origin, where float32 rounds away a fixed margin such
+      // as PathHitbox's 1e-15.
       component.position = Vector2(30000, -20000);
       expectBounds();
       component.position = Vector2(70, 15);
-      // The triangle's bounds' 4th corner, turned, sticks out.
+      // At other angles, the box is the box of the turned rectangle around
+      // the triangle, whose 4th corner sticks out past the triangle.
       component.angle = 0.5;
       final bounds = _bounds(hitbox);
       expect(aabb().expandToInclude(bounds), rectMoreOrLessEquals(aabb()));
@@ -410,8 +412,8 @@ void main() {
     final larger = hitbox(20);
     expect(larger.polygons, isNot(same(first.polygons)));
     expect(larger.path, same(first.path));
-    // Using 10's polygons again leaves 20's the oldest of 9 sizes, so they're
-    // made again.
+    // Using size 10 again leaves size 20 the oldest of 9 sizes, so its
+    // polygons are made again.
     hitbox(10);
     for (var side = 30.0; side <= 90; side += 10) {
       hitbox(side);

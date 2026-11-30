@@ -129,7 +129,8 @@ void main() {
       }
     }
     expect(game.rendererStats.single, 'cache 3/$size, integral');
-    // The other components of its SVG would render its image again.
+    // A removed component leaves its image in the cache, for the SVG's other
+    // components.
     game.world.children.whereType<SvgComponent>().first.removeFromParent();
     await tester.pump();
     expect(game.rendererStats.single, 'cache 3/$size, integral');

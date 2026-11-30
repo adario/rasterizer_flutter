@@ -2,12 +2,12 @@
 // canvas renderer. From this package's folder:
 //   flutter test test/path_component_test.dart
 //
-// The component draws its path with its paint layers, or with its paint as a
-// layer, into the game's runs. Its paint applies over them, as a
-// RasterizerSvgComponent's does. So its opacity, tint and hue cost no new
-// import, and it imports the path again only when a layer changes. Where the
-// GPU renderers can't draw a layer, or into any other canvas, it draws with
-// drawPath, its paint over its layers there too.
+// The component draws its path into the game's runs, once for each paint
+// layer, or with its paint as the only layer when it has none. Its paint then
+// applies over the layers, as a RasterizerSvgComponent's does. So a new
+// opacity, tint or hue doesn't import the path again; only a changed layer
+// does. Where the GPU renderers can't draw a layer, and on any other canvas,
+// it draws with drawPath, still with its paint over its layers.
 
 import 'dart:convert';
 import 'dart:typed_data';
@@ -194,11 +194,11 @@ void main() {
     // Premultiplied.
     expect(_pixel(pixels, 20, 20), [0, 0, 128, 128]);
     expect(path.debugScene, same(blue));
-    // A paint replaced by an equal one.
+    // An equal new paint keeps the import.
     path.paint = Paint()..color = _blue.withValues(alpha: 0.5);
     await _render(game);
     expect(path.debugScene, same(blue));
-    // A layer changed in place.
+    // A layer changed in place imports the path again.
     final layer = Paint()..color = _red;
     path.paintLayers = [layer];
     await _render(game);
@@ -207,7 +207,7 @@ void main() {
     layer.color = _red.withValues(alpha: 0.5);
     pixels = await _render(game);
     expect(path.debugScene, isNot(same(layered)));
-    // Its alpha, then the paint's.
+    // The layer's alpha, then the paint's.
     expect(_pixel(pixels, 20, 20), _near([64, 0, 0, 64]));
     game.update(0);
     game.onRemove();
@@ -273,7 +273,8 @@ void main() {
     expect(_pixel(pixels, 20, 20), [0, 255, 0, 255]);
     expect(_pixel(pixels, 14, 20), [0, 255, 0, 255]);
     expect(path.debugScene, same(scene));
-    // Flame's hue filters each layer too. Here the layers keep their own.
+    // Flame's hue also sets a filter on each layer. Here the layers keep
+    // their own.
     path
       ..paint.colorFilter = null
       ..hue = 1;

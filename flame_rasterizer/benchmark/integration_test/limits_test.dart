@@ -1,4 +1,5 @@
-// Checks the cases in the Limits section of flame_rasterizer's
+// Checks that vector components draw like Flame's own components in tricky
+// cases, such as those in the Limits section of flame_rasterizer's
 // doc/rendering.md, in the app:
 //   flutter test integration_test/limits_test.dart \
 //     -d <macos|iOS udid|emulator-5554> [--dart-define=BACKEND=atlas|canvas]
@@ -118,7 +119,8 @@ final _cases = <String, void Function(FlameGame, Square)>{
     );
     g.world.add(sq(Vector2.zero(), 80)..angle = 0.3);
   },
-  // A flat square, then one turned in perspective with a child, in one run.
+  // A flat square, then one turned in perspective with a child. The mesh and
+  // canvas renderers draw both in one run.
   'rotate3d_mixed': (g, sq) => g.world.addAll([
     sq(Vector2(-50, 0), 60),
     sq(Vector2(45, 0), 60)
@@ -143,7 +145,9 @@ final _cases = <String, void Function(FlameGame, Square)>{
       sq(Vector2.zero(), 60),
       RectangleComponent(size: Vector2.all(20), paint: Paint()..color = _red),
     ]),
-    // After the parent scaled to 0, so that its run goes on past it.
+    // After the parent scaled to 0, to check that drawing goes on past it.
+    // The parent's red rectangle ends the first run, and this square starts
+    // the second.
     sq(Vector2(45, 0), 30),
   ]),
   'snapshot': (g, sq) => g.world.add(
@@ -309,7 +313,7 @@ void main() {
         }
         // Under perspective, the GPU renderer resamples its image, with errors
         // along the edges. They're a bigger share of the pixels at low pixel
-        // ratios: 0.74% at 1, on Linux.
+        // ratios.
         final perspective = atlas && _perspective.contains(name);
         return (
           line:

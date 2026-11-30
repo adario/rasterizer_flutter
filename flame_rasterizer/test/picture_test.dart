@@ -2,16 +2,16 @@
 // RasterizerCanvas, in flutter_tester. From this package's folder:
 //   flutter test test/picture_test.dart
 //
-// Such a canvas is a picture of its own, such as a snapshot's or a camera
-// post process's. There the SVG draws its paths with dart:ui. Its paint's
-// alpha fades each path, and the paint's other fields apply in a layer. An
-// SVG imported for a GPU renderer is imported for the canvas renderer the
-// first time. Into the game's own canvas, before its renderer is ready, the
-// SVG still draws nothing. The canvas renderer draws an SVG imported for a GPU
-// renderer the same way, as after a GPU renderer timed out. An SVG that
-// dart:ui can't parse, though a GPU renderer's import of it worked, draws
-// nothing there, with a warning. An SVG with an empty rect adds nothing to a
-// frame.
+// Such a canvas records a picture of its own, as a snapshot or a camera post
+// process does. There the SVG draws its paths with dart:ui. Its paint's alpha
+// fades each path, and the paint's other fields apply in a layer. An SVG
+// imported for a GPU renderer is imported again for the canvas renderer the
+// first time it draws there. On the game's own canvas, the SVG still draws
+// nothing until the game's renderer is ready. A game whose renderer is the
+// canvas renderer, as after a GPU renderer timed out, draws such an SVG the
+// same way. An SVG that dart:ui can't parse, though a GPU renderer's import of
+// it worked, draws nothing there and warns once. An SVG with an empty rect
+// adds nothing to a frame.
 
 import 'dart:convert';
 import 'dart:typed_data';

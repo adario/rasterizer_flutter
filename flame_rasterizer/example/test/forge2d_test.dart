@@ -224,8 +224,9 @@ void main() {
     await tester.pumpWidget(const SizedBox());
   });
 
-  // The bottom wall would cut through the wheel 25 meters down in games
-  // shorter than about 650 pixels, and stop it.
+  // 25 meters down, the wheel would reach past the bottom wall in games
+  // shorter than about 650 pixels. The game raises the wheel in short games,
+  // and the wheel passes through the walls, so it keeps turning.
   for (final height in [300.0, 500.0, 700.0]) {
     testWidgets('the wheel turns in a game $height pixels high', (
       tester,
@@ -253,8 +254,8 @@ void main() {
         await tester.pump(const Duration(milliseconds: 16));
       }
       final wheel = game.snapshot.wheel!.body;
-      // The motor's speed, negative as the joint holds the wheel to the
-      // ground.
+      // Minus the motor's speed, as the joint's first body is the wheel and
+      // its second the ground.
       expect(wheel.angularVelocity, closeTo(-math.pi, 0.01));
       final bottom = game.size.y / game.metersToPixels / 2;
       expect(wheel.position.y, lessThan(bottom));

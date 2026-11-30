@@ -70,7 +70,7 @@ void main() {
     final game = gameOf<TubeShooterExample>(tester);
     expect(game.isLoaded, isTrue);
     expect(game.descendants().whereType<FpsTextComponent>(), isNotEmpty);
-    // The renderer is the canvas one here.
+    // Headless, with no GPU, the canvas renderer draws.
     expectBars(tester, 'Tube Shooter', game);
     // Tube Shooter draws no SVGs, so Flame SVG shows Flame.
     await pick(tester, 'Flame');

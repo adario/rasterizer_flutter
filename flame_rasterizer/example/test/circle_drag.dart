@@ -12,9 +12,10 @@ Offset nearEndCentreOf(WidgetTester tester, FlameGame game) {
 }
 
 /// Draws [turns] of a circle of [radius] logical pixels round [centre] with
-/// a finger that goes down at the angle [from], in 36 moves a turn,
-/// clockwise on the screen for positive [turns], with a frame after each
-/// move.
+/// a finger that goes down at the angle [from].
+///
+/// The finger makes 36 moves a turn, clockwise on the screen for positive
+/// [turns], with a frame after each move, then goes up.
 Future<void> drawCircle(
   WidgetTester tester,
   Offset centre, {

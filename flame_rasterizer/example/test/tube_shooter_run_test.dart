@@ -178,9 +178,13 @@ void main() {
     });
   }
 
-  /// Pumps [game], on its first round, with its runs on, until its drop
-  /// flies on down a run of [sequence], and returns the run's runner. With
-  /// no spawning, a run of more than [RunnerMode.endSpawns] enemies goes on.
+  /// Pumps [game] through its first round, with its runs on, until its drop
+  /// flies on down a run, and returns the run's runner.
+  ///
+  /// The run takes [sequence] as the round's enemies, ten climbers by
+  /// default. With spawning off, none of them comes, so a sequence of more
+  /// than [RunnerMode.endSpawns] enemies never sets the run's end, and the
+  /// run goes on.
   Future<RunnerMode> pumpToRun(
     WidgetTester tester,
     TubeShooterExample game, {
@@ -222,7 +226,7 @@ void main() {
     // With no enemies to come, the run's end is set as its play begins.
     final runner = await pumpToRun(tester, game, sequence: const []);
     final field = game.shooter.starField;
-    // A kill of the round's, as if on the drop.
+    // A kill in the round, as if made on the drop.
     final destroyed = ClimberComponent(lane: 0, depth: Tube.depth);
     game.shooter
       ..addEnemy(destroyed)
@@ -232,7 +236,8 @@ void main() {
         angle - 2 * math.pi * (angle / (2 * math.pi)).roundToDouble();
     double bendAt(double flown) =>
         runner.endlessTube.bendAt(flown, StarFieldComponent.bendAhead);
-    // Into the bends, with the round's turn eased out.
+    // Flies on into the bends. By then the stars' turn from the round's play
+    // has eased out.
     await pumpUntil(
       tester,
       () => bendAt(runner.flown).abs() > 0.1,
@@ -448,7 +453,8 @@ void main() {
       EnemyKind.zapper,
       EnemyKind.splitter,
     });
-    // A hidden shape keeps where it last showed, so only the shown count.
+    // A hidden shape keeps the place where it last showed, so only the shown
+    // shapes' places count.
     Offset? placeOf(PositionComponent shape) =>
         (shape as HasVisibility).isVisible ? shape.position.toOffset() : null;
     List<Offset?> placesOf(RunnerMode runner) => [
@@ -474,7 +480,8 @@ void main() {
     final again = next.shooter.runner!;
     expect(again, isNot(same(runner)));
     final snapshotAgain = again.snapshot;
-    // Records compare their lists by identity, so the lists go apart.
+    // Records compare their lists by identity, so the lists are compared on
+    // their own.
     expect(snapshotAgain.spikes, snapshot.spikes);
     expect(snapshotAgain.enemies, snapshot.enemies);
     expect(snapshotAgain.shots, snapshot.shots);
@@ -703,8 +710,8 @@ void main() {
       () => runner.flown >= runner.run!.playEnd - 0.5,
       frames: runFrames,
     );
-    // A climber across the tube, a little ahead of the ship, which a shot
-    // destroys just before the run's play ends.
+    // A climber across the tube, a little ahead of the ship, destroyed as if
+    // by a shot just before the run's play ends.
     final lanes = game.view.tube.laneCount;
     runner.addEnemy(EnemyKind.climber, (runner.ship.lane + lanes ~/ 2) % lanes);
     final climber = (runner.enemies.last as RunnerFlipperComponent)

@@ -1,6 +1,8 @@
 // Checks the Tube Runner prototype headlessly, with flame_rasterizer's canvas
-// renderer and with Flame's PathComponent: the endless tube's rings, that the
-// ship flies and moves round the tube, and that its shots hit.
+// renderer and with Flame's PathComponent: the endless tube's rings and what
+// they hide, that the ship flies and moves round the tube, the enemies, the
+// shots and the stars, and that a new renderer's game goes on from the old
+// one's.
 import 'dart:math' as math;
 
 import 'package:flame/components.dart';
@@ -145,8 +147,8 @@ void main() {
           }
         }
       }
-      // Without hiding, 15% of the Floor's marks, 23% of the Ridge's and
-      // 40% of the Horseshoe's would show through.
+      // Without hiding, more than a tenth of the marks would show through
+      // the nearer lanes.
       expect(hidden / marks, greaterThan(0.1));
       expect(wrong / marks, lessThan(0.015));
     });
@@ -285,8 +287,8 @@ void main() {
       await tester.sendKeyEvent(LogicalKeyboardKey.space);
       final lane = game.tube.neighbour(game.runner.ship.lane, 2)!;
       game.runner.addEnemy(EnemyKind.zapper, lane);
-      // The first pulse, 2.4 seconds in, before the zapper's first flip, at
-      // 3 seconds or later, leaves the ship in another lane alone.
+      // The first pulse comes 2.4 seconds in, before the zapper's first flip
+      // at 3 seconds or later. It leaves the ship in another lane alone.
       for (var i = 0; i < 300 && !game.runner.isPulsing; i++) {
         await tester.pump(const Duration(milliseconds: 16));
       }
@@ -318,8 +320,8 @@ void main() {
           .game!;
       await pumpWhileLoading(tester, () => !game.isLoaded);
       await tester.sendKeyEvent(LogicalKeyboardKey.space);
-      // Unshot, two lanes from the ship, it splits 4 units ahead of it, into
-      // climbers that flip onto the lanes on either side.
+      // A splitter two lanes from the ship, unshot, splits 4 tube units ahead
+      // of the ship into climbers that flip onto the lanes on either side.
       final lane = game.tube.neighbour(game.runner.ship.lane, 2)!;
       game.runner.addEnemy(EnemyKind.splitter, lane);
       bool splitting() =>
@@ -338,7 +340,7 @@ void main() {
         closeTo(RunnerSplitterComponent.splitAhead, 0.1),
       );
       expect(game.score, 0);
-      // Shot, it scores, and splits too.
+      // A shot splitter scores, and splits too.
       game.runner.addEnemy(EnemyKind.splitter, game.runner.ship.lane);
       final splitter = game.runner.enemies.last;
       await tester.sendKeyDownEvent(LogicalKeyboardKey.space);
@@ -597,7 +599,8 @@ bool _hides(Point3 eye, Point3 point, List<Point3> corners) {
     final q = fromA.cross(ab);
     final v = sight.dot(q) / determinant;
     final t = ac.dot(q) / determinant;
-    // Short of the point, which lies on a face itself.
+    // Only a crossing short of the point counts, as the point lies on a face
+    // itself.
     if (u >= 0 && v >= 0 && u + v <= 1 && t > 1e-6 && t < 1 - 1e-3) {
       return true;
     }
@@ -605,8 +608,9 @@ bool _hides(Point3 eye, Point3 point, List<Point3> corners) {
   return false;
 }
 
-/// The story of a Tube Runner game for [renderer], at [speed], that goes on
-/// from the snapshot of the game before.
+/// Returns the story of a Tube Runner game for [renderer], at [speed].
+///
+/// Each new game goes on from the snapshot of the game before.
 Widget _story(SvgRenderer renderer, {double speed = 1}) => MaterialApp(
   home: GameStory<TubeRunnerExample, TubeRunnerSnapshot>(
     renderer: renderer,
@@ -686,7 +690,7 @@ void _starsTests() {
       runner.moveShipBy(i.isEven ? 1 : -1);
       bends.add(await frame());
     }
-    // Where the tube bends, so that they do turn.
+    // The tube bends there, so the stars do turn.
     expect(bends.map((bend) => bend.abs()), everyElement(greaterThan(0.05)));
     await tester.pumpWidget(const SizedBox());
   });
@@ -701,8 +705,8 @@ void _starsTests() {
     // The last ones go.
     final first = field.stars.first;
     game.starCount = 20;
-    // Flame adds and removes the children in the frames after, once what
-    // loads before them has.
+    // Flame adds and removes the children over the next frames, once what
+    // loads before them has loaded.
     await pumpWhileLoading(
       tester,
       () => field.children.length != game.starCount,
@@ -771,7 +775,8 @@ void _snapshotTests() {
     expect(snapshot.runner.shots, isNotEmpty);
     expect(snapshot.runner.spikes, isNotEmpty);
     expect(snapshot.runner.enemies, isNotEmpty);
-    // A hidden shape keeps where it last showed, so only the shown count.
+    // A hidden shape keeps the place where it last showed, so only the shown
+    // shapes' places count.
     List<Offset?> placesOf(RunnerMode runner) => [
       for (final shape in <PositionComponent>[
         runner.ship,
@@ -790,7 +795,8 @@ void _snapshotTests() {
     expect(next, isNot(same(game)));
     await tester.pump(const Duration(milliseconds: 16));
     final again = next.snapshot;
-    // Records compare their lists by identity, so the lists go apart.
+    // Records compare their lists by identity, so the lists are compared on
+    // their own.
     expect((again.score, again.lives), (1234, 2));
     expect(again.runner.spikes, snapshot.runner.spikes);
     expect(again.runner.enemies, snapshot.runner.enemies);

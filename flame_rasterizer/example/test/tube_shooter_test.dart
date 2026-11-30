@@ -1,7 +1,8 @@
 // Checks the Tube Shooter example headlessly, with flame_rasterizer's canvas
 // renderer and with Flame's PathComponent. It covers the tube's geometry, the
 // ship, the shots, the enemies, the stars, the glow, the game's states and
-// texts, and that no path falls back from the renderer in a whole game.
+// texts, that a new renderer's game goes on from the old one's, and that no
+// path falls back from the renderer in a whole game.
 import 'dart:math' as math;
 import 'dart:typed_data';
 import 'dart:ui' as ui;
@@ -42,14 +43,15 @@ import 'circle_drag.dart';
 import 'pump_while_loading.dart';
 import 'tube_shooter_whole_game.dart';
 
-/// Returns the game with [renderer], at [zoom] and [speed], starting from
-/// [firstLevel], with a seeded random so that runs repeat.
+/// Returns an app with the game story for [renderer], at [zoom] and [speed],
+/// starting from [firstLevel].
 ///
-/// Its [runs] are off by default, so that a round's drop leads straight to
-/// the next round's zoom.
+/// The game's random is seeded, so every test run plays the same game.
+/// [runs] is off by default, so a round's drop leads straight to the next
+/// round's zoom.
 ///
-/// With [pixelRatio], it sits in a MediaQuery of that device pixel ratio, as
-/// Widgetbook's device frames set one.
+/// With [pixelRatio], the story sits in a MediaQuery with that device pixel
+/// ratio, as Widgetbook's device frames set one.
 Widget story(
   SvgRenderer renderer, {
   double zoom = 1,
@@ -502,8 +504,9 @@ void main() {
           centre + Offset.fromDirection(from + 2 * math.pi * turns, 150);
       final finger = await tester.startGesture(at(0));
       await tester.pump();
-      // A whole turn clockwise: the ship goes to the end at step 0, the way it
-      // goes, and stays there, even as the finger comes in from the other end.
+      // A whole turn clockwise: the ship follows the finger to the end at
+      // step 0, and stays there, even as the finger comes back in from the
+      // other end.
       final steps = [player.step];
       for (var move = 1; move <= 36; move++) {
         await finger.moveTo(at(move / 36));
@@ -641,12 +644,12 @@ void main() {
     final player = game.shooter.player;
     double shipAngle() => math.atan2(player.position.y, player.position.x);
     final centre = nearEndCentreOf(tester, game);
-    // A finger down on the ship keeps it under itself.
+    // A finger put down on the ship keeps the ship under it.
     var from = shipAngle();
     await drawCircle(tester, centre, from: from, turns: 0.25);
     expect(turnOf(shipAngle() - from - math.pi / 2), closeTo(0, 0.05));
-    // One a quarter turn ahead doesn't make it jump, but takes it under
-    // itself by a half turn's sweep.
+    // A finger put down a quarter turn ahead doesn't make the ship jump. A
+    // half-turn sweep then brings the ship under the finger.
     from = shipAngle() + math.pi / 2;
     final step = player.step;
     await drawCircle(tester, centre, from: from, turns: 0);
@@ -945,7 +948,7 @@ void main() {
     }
 
     // Close to the eye, a drifting star's streak is at most as long as the
-    // star is wide, and a logical pixel longer.
+    // star is wide, plus a logical pixel.
     const near = Offset(0.3, 0);
     final short = field.stars[1]
       ..point = near
@@ -1005,17 +1008,17 @@ void main() {
     game.shooter.player.moveBy(1);
     await tester.pump(const Duration(milliseconds: 16));
     final shipTurn = wrapped(shipDirection() - shipFrom);
-    // The ship's lane, turned the other way.
+    // One lane's angle, against the ship's turn.
     final lane = -shipTurn.sign * 2 * math.pi / tube.laneCount;
     expect(lane, isNot(0));
     double ratioAt(double distance) =>
         StarFieldComponent.turnRatio * StarFieldComponent.bright / distance;
-    // The other way from the ship, and only a part of the way at first.
+    // At first, a star turns against the ship, and only part of the way.
     expect(nearTurn().sign, lane.sign);
     expect(nearTurn().abs(), lessThan(ratioAt(1.5) * lane.abs() / 5));
-    // Then nearly all of it, as the bright distance over the star's own, a bit
-    // more as it comes closer. The turn leaves its distances from the axis and
-    // the eye alone.
+    // Then nearly all of it: the turn ratio times the bright distance over
+    // the star's own, a bit more as the star comes closer. The turn keeps the
+    // star's distances from the axis and from the eye.
     await pumpFrames(tester, 60);
     final drift = StarFieldComponent.cruise * game.shooter.pace * 0.016;
     for (final (star, turn, from) in [
@@ -2010,7 +2013,8 @@ void main() {
     expect(levelText.position.y, lessThan(roundText.position.y));
     expect(hud('LIVES 3').position.y, levelText.position.y);
     expect(hud('SCORE 0').position.y, roundText.position.y);
-    // Under it, as each round recharges the purge.
+    // PURGE READY shows under the round's number, as each round recharges
+    // the purge.
     expect(
       texts(TubeHost.hudCap).map((text) => text.text),
       contains('PURGE READY'),
@@ -2100,7 +2104,7 @@ void main() {
     ) async {
       await tester.pumpWidget(storyWith(from, speed: 0));
       await tester.pump(const Duration(milliseconds: 16));
-      // Its values other than its lists, to compare as one record.
+      // The snapshot's values other than its lists, as one record.
       Record scalarsOf(TubeShooterSnapshot s) => (
         firstLevel: s.firstLevel,
         levelIndex: s.levelIndex,
@@ -2129,7 +2133,8 @@ void main() {
         expect(last.isAttached, isFalse);
         final again = next.snapshot;
         final reason = renderer.label;
-        // Records compare their lists by identity, so the lists go apart.
+        // Records compare their lists by identity, so the lists are compared
+        // on their own.
         expect(again.spikes, snapshot.spikes, reason: reason);
         expect(again.spawns, snapshot.spawns, reason: reason);
         expect(again.enemies, snapshot.enemies, reason: reason);
@@ -2262,8 +2267,8 @@ void main() {
           firstLevel: index,
         ) as RasterizerTubeShooterExample;
         // Headless, with no GPU, the canvas renderer draws. Since
-        // RasterizerScene.canDraw decides alike for every renderer, a path
-        // that would fall back on a GPU falls back here too.
+        // RasterizerScene.canDraw decides the same way for every renderer, a
+        // path that would fall back on a GPU falls back here too.
         final watch = FallbackWatch(game, RasterizerBackend.canvas);
         await playWholeGame(
           tester,
@@ -2273,7 +2278,7 @@ void main() {
         );
         watch.stop();
         expect(watch.problems, isEmpty);
-        // All but a run's, as the story's runs are off.
+        // Every state but a run's, as the story's runs are off.
         expect(
           watch.states,
           TubeState.values.toSet().difference({

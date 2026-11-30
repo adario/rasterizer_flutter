@@ -1,11 +1,12 @@
-// Checks RasterizerSvgComponents drawn with their paint, which their effects
+// Checks that RasterizerSvgComponents draw with their paint, which effects
 // change, in flutter_tester, with the canvas renderer. From this package's
 // folder:
 //   flutter test test/paint_test.dart
 //
-// The paint's alpha fades each path. Its other fields apply to one image, as
-// to a sprite (see rasterizer_gpu's rasterizer_canvas_test.dart). Tints and
-// hues are filters that each path takes, so tinted components share a run.
+// The paint's alpha fades each path. Its other fields apply to the drawn
+// image as a whole, as with a sprite (see rasterizer_gpu's
+// rasterizer_canvas_test.dart). Tints and hues are filters that each path
+// takes, so tinted components still share a run.
 
 import 'dart:convert';
 import 'dart:typed_data';
@@ -57,8 +58,8 @@ List<int> _pixel(Uint8List pixels, int x, int y) {
 Paint _faded(double opacity, [Color color = const Color(0xffffffff)]) =>
     Paint()..color = color.withValues(alpha: opacity);
 
-// A component of a game's own that draws an SVG with its paint, tinted and
-// hued as RasterizerSvgComponent is.
+// A custom component that draws an SVG with its paint, which it tints and
+// hues as RasterizerSvgComponent does.
 class _Own({required this.svg})
     extends PositionComponent
     with HasPaint, ColorTransformEffects {
@@ -97,7 +98,8 @@ void main() {
         size: Vector2.all(_size.toDouble()),
         paint: paint,
       );
-      // As GameWidget mounts a game, and flame_test does, without a widget.
+      // Loaded and mounted as GameWidget and flame_test do, without a
+      // widget.
       final game = FlameGame()..onGameResize(Vector2.all(_size.toDouble()));
       // ignore: invalid_use_of_internal_member
       await game.load();

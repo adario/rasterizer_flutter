@@ -135,14 +135,13 @@ void main() {
   ]) {
     testWidgets('the game loads with ${renderer.label}', (tester) async {
       final game = await pumpGame(tester, renderer);
-      // Full health before any frame.
+      // Full health at the start.
       expect(game.player.health, 100);
       for (var i = 0; i < 20; i++) {
         await tester.pump(const Duration(milliseconds: 16));
       }
       final player = game.player;
-      // At the center of the game's size at load. The status bar's second
-      // line has made the game shorter since.
+      // At the center of the game, where it starts.
       expect(player.x, game.size.x / 2);
       expect(player.y, closeTo(game.size.y / 2, 10));
       // 64 wide, and as high as its SVG's proportions make it.
@@ -339,9 +338,9 @@ void main() {
     await tester.pump();
     expect(player.position, start + Vector2(20, 10));
 
-    // A volley of 3 missiles comes at once. Each is in the same ratio to the
-    // player's width as Rogue Shooter's bullets, 20 high, to its player, 75
-    // wide.
+    // A volley of 3 missiles comes at once. Each missile's size is to the
+    // player's width as a Rogue Shooter bullet's height, 20, is to its
+    // player's width, 75.
     for (var i = 0; i < 3 && missilesOf(game).isEmpty; i++) {
       await tester.pump();
     }
@@ -453,8 +452,8 @@ void main() {
         ),
     ];
     game.enemyGroup.addAll(ships);
-    // About 1 s. A ship that moves out sideways faster than about 20.5 a
-    // second is then out by more than half its diagonal, about 20.5.
+    // 63 frames, about 1 s. A ship that moves out sideways faster than about
+    // 20.5 a second is then out by more than half its diagonal, about 20.5.
     await pumpFrames(tester, 63);
     var removed = 0;
     var kept = 0;
