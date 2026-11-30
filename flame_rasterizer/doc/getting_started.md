@@ -43,9 +43,9 @@ The [rasterizer_gpu](https://github.com/adario/rasterizer_flutter/tree/main/rast
 - **Windows:** `project.set_enable_flutter_gpu(true)` in the app's runner,
   `windows/runner/main.cpp`.
 - **Android:** nothing to set up.
-- **Web:** not supported yet: the Canvas renderer draws on Web targets.
+- **Web:** not supported yet. The Canvas renderer draws on Web targets.
 
-The GPU renderer draws from the game first frame; on OpenGL ES, used on some Android devices,
+The GPU renderer draws from the game's first frame; on OpenGL ES, used on some Android devices,
 as well as on Linux and Windows, creating the game's renderer also compiles its shaders (once,
 see [rasterizer_gpu's
 README](https://github.com/adario/rasterizer_flutter/blob/main/rasterizer_gpu/README.md#opengl-es)).
