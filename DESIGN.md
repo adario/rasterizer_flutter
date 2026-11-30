@@ -18,8 +18,10 @@ with no other draw between them.
   Swift code.
 - **The package's build hook compiles the core.** Dart calls it through hand-written `@Native` bindings, as its C API
   is small.
-- **The build hook also builds the shader bundle**, rather than shipping a prebuilt one, as a bundle only loads with the
-  `impellerc` of the engine that built it. So on every platform, the app must be built once before `flutter test`.
+- **The build hook also builds the shader bundle**, rather than shipping a prebuilt one. The engine only checks a
+  bundle's format version, but the format has gained fields without a new version, so a bundle from another engine's
+  `impellerc` can load and still describe its shaders wrongly. So on every platform, the app must be built once before
+  `flutter test`.
 
 ## The GPU (atlas) renderer
 

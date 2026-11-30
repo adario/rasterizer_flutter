@@ -18,7 +18,10 @@ import 'package:native_toolchain_c/native_toolchain_c.dart';
 /// flutter_gpu_shaders allows for that: its engine stamp reruns the hook when
 /// another project's SDK rewrote the bundle. Dart data assets would avoid
 /// writing there, but stable Flutter doesn't have them yet. A prebuilt bundle
-/// wouldn't work either, as each bundle is tied to the engine's impellerc.
+/// would avoid it too, but it's riskier: the engine only checks a bundle's
+/// format version, and the format has gained fields without a new version, so
+/// a bundle from another engine's impellerc can load and still describe its
+/// shaders wrongly.
 void main(List<String> args) async {
   await build(args, (input, output) async {
     await buildShaderBundleJson(
