@@ -66,7 +66,7 @@ are, with the main measurements. Timings on the emulator say nothing about real 
 
 ## Setup
 
-Use Flutter 3.47.9 or later. Depend on the packages through git, at a release tag such as `v0.0.1`. Each tag covers
+Use Flutter 3.47.0 or later. Depend on the packages through git, at a release tag such as `v0.0.1`. Each tag covers
 both packages:
 
 ```yaml
