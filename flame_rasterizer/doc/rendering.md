@@ -1,5 +1,21 @@
 # Rendering
 
+## How it works
+
+When the game draws its tree, `HasRasterizer` wraps the game's canvas in a `RasterizerCanvas`.
+Vector components draw nothing into it: instead, each adds an entry to the current _run_, with the
+canvas's transform at that point, which already includes Flame's component, parent and camera
+transforms (perspective too). A _run_ is a sequence of consecutive drawing operations.
+
+Drawing anything else (e.g. sprites, text, particles) ends the run first. Then, `RasterizerCanvas`
+places the run, in its own target with the mesh renderer, or in the atlas with the atlas renderer
+(via `RasterizerRun.place` in `rasterizer_gpu`); finally, it draws its image into the real canvas.
+Clips, layers, and the restores that undo them end runs too, as `RasterizerCanvas` draws a run's
+image using the end run canvas state.
+
+After the tree completes, the mixin renders the frame once, before Flutter rasterizes the picture
+that draws the runs' images. With the Canvas renderer, each run draws its entries into the real
+canvas as soon as it ends **and** there's nothing else left to render.
 
 ## Runs
 
@@ -28,24 +44,6 @@ puts other bodies between them.
   make again as needed. Use it when the game knows its frames got lighter, such as during a level
   change (see [rasterizer_gpu's
   README](https://github.com/adario/rasterizer_flutter/blob/main/rasterizer_gpu/README.md)).
-
-
-## How it works
-
-When the game draws its tree, `HasRasterizer` wraps the game's canvas in a `RasterizerCanvas`.
-Vector components draw nothing into it. Instead, each adds an entry to the current run, with the
-canvas's transform at that point. That transform already includes Flame's component, parent and
-camera transforms, perspective included.
-
-Anything else drawn ends the run first. The `RasterizerCanvas` then places the run, in its own
-target with the mesh renderer, or in the atlas with the atlas renderer (rasterizer_gpu's
-`RasterizerRun.place`), and draws its image into the real canvas, before the other draw. Clips,
-layers, and the restores that undo them end runs too, as the `RasterizerCanvas` draws a run's image
-using the canvas state at the run's end.
-
-After the tree, the mixin renders the frame once, before Flutter rasterizes the picture that draws
-the runs' images. With the Canvas renderer, each run draws its entries into the real canvas when it
-ends and there's nothing else left to render.
 
 ## Limits
 
