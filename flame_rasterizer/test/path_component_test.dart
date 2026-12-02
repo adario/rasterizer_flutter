@@ -18,7 +18,10 @@ import 'package:flame/extensions.dart';
 import 'package:flame/game.dart';
 import 'package:flame/rendering.dart' show hueRotationMatrix;
 import 'package:flame_rasterizer/flame_rasterizer.dart';
+import 'package:flame_rasterizer/src/shared_scenes.dart' show debugRetiredCount;
 import 'package:flutter_test/flutter_test.dart';
+
+import 'canvas_renderer.dart';
 
 const _size = 40;
 
@@ -41,6 +44,8 @@ final _square = Path()..addRect(const Rect.fromLTWH(0, 0, 10, 10));
 
 class _Game() extends FlameGame with HasRasterizer;
 
+class _Scaled() extends Component with CustomTraversal, HasTimeScale;
+
 /// Returns a game [_size] wide whose world has [components].
 ///
 /// With [ready], the game has HasRasterizer, and its renderer is ready.
@@ -49,9 +54,9 @@ class _Game() extends FlameGame with HasRasterizer;
 Future<FlameGame> _game(List<Component> components, {bool ready = true}) async {
   final game = (ready ? _Game() : FlameGame())
     ..onGameResize(Vector2.all(_size.toDouble()));
-  await game.onLoad();
-  // ignore: invalid_use_of_internal_member
-  game.mount();
+  // Removing a game twice is harmless, so tests can still remove theirs.
+  addTearDown(game.onRemove);
+  await game.start();
   game.world.addAll(components);
   await game.ready();
   if (game is HasRasterizer) {
@@ -146,7 +151,10 @@ void main() {
     expect(_pixel(pixels, 20, 10), [0, 0, 0, 0]);
     expect(_runs(game), 1);
     expect(path.debugScene, isNotNull);
-    expect(path.debugScene!.backend, RasterizerBackend.canvas);
+    expect(
+      path.debugScene!.backend,
+      (game as HasRasterizer).rasterizer!.backend,
+    );
     expect(path.debugScene!.pathCount, 1);
     game.onRemove();
   });
@@ -456,9 +464,7 @@ void main() {
   test("before the game's renderer is ready, it draws nothing", () async {
     final path = _path();
     final game = _Game()..onGameResize(Vector2.all(_size.toDouble()));
-    await game.onLoad();
-    // ignore: invalid_use_of_internal_member
-    game.mount();
+    await game.start();
     game.world.add(path);
     await game.ready();
     expect(game.rasterizer, isNull);
@@ -499,6 +505,23 @@ void main() {
     expect(_pixel(pixels, 20, 20), [255, 0, 0, 255]);
     expect(path.debugScene, isNot(same(scene)));
     game.onRemove();
+  });
+
+  test("another game's update or removal doesn't free the scene of a "
+      'component removed from this one', () async {
+    final path = _path();
+    final game = await _game([path]);
+    final other = await _game([]);
+    await _render(game);
+    path.removeFromParent();
+    // Removes it without the game's update.
+    game.processLifecycleEvents();
+    other
+      ..update(0)
+      ..onRemove();
+    expect(path.debugScene, isNotNull);
+    game.update(0);
+    expect(path.debugScene, isNull);
   });
 
   test('components made with the same path share a scene for the same '
@@ -569,6 +592,7 @@ void main() {
   );
 
   test('without the mesh renderer, it draws without its glow', () async {
+    useCanvasRenderer();
     final path = _path(glow: const RasterizerGlow(4));
     final game = await _game([path]);
     var pixels = await _render(game);
@@ -671,6 +695,24 @@ void main() {
     expect(third.debugScene, isNotNull);
     expect(third.debugScene, isNot(same(second)));
     game.onRemove();
+  });
+
+  test("an import it no longer uses is freed at the game's update, even in "
+      "a subtree that doesn't update", () async {
+    final path = _path();
+    // Paused, as a paused world.
+    final paused = _Scaled()
+      ..timeScale = 0
+      ..add(path);
+    final game = await _game([paused]);
+    await _render(game);
+    final scene = path.debugScene;
+    path.paint.color = _blue;
+    await _render(game);
+    expect(path.debugScene, isNot(same(scene)));
+    expect(debugRetiredCount(game), 1);
+    game.update(0);
+    expect(debugRetiredCount(game), 0);
   });
 
   test("removing the game releases its components' scenes", () async {

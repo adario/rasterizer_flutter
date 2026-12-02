@@ -1,6 +1,7 @@
 import 'dart:ui';
 
 import 'package:flame/components.dart';
+import 'package:flutter/foundation.dart' show visibleForTesting;
 import 'package:rasterizer_gpu/rasterizer_gpu.dart';
 
 // Lets the package's components share imports: the RasterizerScenes made
@@ -16,7 +17,7 @@ void onReleaseScenes(Component component, void Function() release) =>
     _releases[component] = release;
 
 /// Releases the imports of all the components in [game]'s tree when the game
-/// is removed, and those of the components removed since the last
+/// is removed, and those of the components removed from it since its last
 /// [releaseRemoved].
 ///
 /// Flame doesn't remove a game's components when it removes the game, so the
@@ -25,38 +26,72 @@ void releaseScenes(Component game) {
   for (final component in game.descendants()) {
     _releases[component]?.call();
   }
-  for (final component in _removed) {
+  final removed = _removed[game];
+  if (removed == null) {
+    return;
+  }
+  for (final component in removed) {
     _releases[component]?.call();
   }
-  _removed.clear();
+  removed.clear();
 }
 
-/// The components removed from a game with HasRasterizer that still hold
-/// their imports, until [releaseRemoved].
-final _removed = <Component>{};
+/// The components removed from each game with HasRasterizer that still hold
+/// their imports, until the game's [releaseRemoved].
+final _removed = Expando<Set<Component>>('removed components');
 
-/// Releases [component]'s imports at the game's next [releaseRemoved], as
-/// [component] is removed, unless it's mounted again by then.
+/// Releases [component]'s imports at [game]'s next [releaseRemoved], as
+/// [component] is removed from [game], unless it's mounted again by then.
 ///
 /// So a component moved to another parent, which Flame removes and adds
 /// again, keeps its imports rather than importing again.
-void releaseLater(Component component) => _removed.add(component);
+void releaseLater(Component game, Component component) =>
+    (_removed[game] ??= {}).add(component);
 
-/// Releases the imports of the components removed since the last call that
-/// weren't mounted again.
+/// Releases the imports of the components removed from [game] since the last
+/// call that weren't mounted again.
 ///
 /// A game with HasRasterizer calls it at the end of its update, once Flame
 /// has removed and added components.
-void releaseRemoved() {
-  if (_removed.isEmpty) {
+void releaseRemoved(Component game) {
+  final removed = _removed[game];
+  if (removed == null || removed.isEmpty) {
     return;
   }
-  for (final component in _removed) {
+  for (final component in removed) {
     if (!component.isMounted) {
       _releases[component]?.call();
     }
   }
-  _removed.clear();
+  removed.clear();
+}
+
+/// The imports that no component of a game uses any more, until the game's
+/// [freeRetired].
+final _retired = Expando<List<RasterizerScene>>('retired scenes');
+
+/// Frees [scene] at [game]'s next [freeRetired], after the frames that drew it
+/// have rendered.
+void retireScene(Component game, RasterizerScene scene) =>
+    (_retired[game] ??= []).add(scene);
+
+/// For tests: how many imports [game] retired that aren't freed yet.
+@visibleForTesting
+int debugRetiredCount(Component game) => _retired[game]?.length ?? 0;
+
+/// Frees the imports retired in [game].
+///
+/// A game with HasRasterizer calls it in its update, outside any frame, and
+/// when it's removed.
+void freeRetired(Component game) {
+  final scenes = _retired[game];
+  if (scenes == null) {
+    return;
+  }
+  for (final scene in scenes) {
+    scene.dispose();
+  }
+  scenes.clear();
 }
 
 /// The imports of each path or polygons, shared by the components made with
@@ -92,7 +127,14 @@ SharedScene acquireScene(
 }) {
   final scenes = _scenes[source] ??= [];
   for (final shared in scenes) {
-    if (shared.matches(gpu, maxSize, backend, glow, separate, paints)) {
+    if (shared.matches(
+      gpu,
+      maxSize,
+      backend,
+      glow,
+      paints,
+      separate: separate,
+    )) {
       shared.users++;
       return shared;
     }
@@ -101,9 +143,9 @@ SharedScene acquireScene(
     gpu,
     maxSize,
     glow,
-    separate,
     [for (final p in paints) PaintFields(p)],
     import(),
+    separate: separate,
   );
   scenes.add(shared);
   return shared;
@@ -135,15 +177,15 @@ class SharedScene(
   /// The glow of the import.
   final RasterizerGlow? glow,
 
-  /// Whether the import fills each polygon on its own.
-  final bool separate,
-
   /// The fields of the paints of the import.
   final List<PaintFields> fields,
 
   /// The import.
-  final RasterizerScene scene,
-) {
+  final RasterizerScene scene, {
+
+  /// Whether the import fills each polygon on its own.
+  required final bool separate,
+}) {
   /// Creates a shared import of [scene], drawn by one component.
   this;
 
@@ -161,9 +203,9 @@ class SharedScene(
     double maxSize,
     RasterizerBackend backend,
     RasterizerGlow? glow,
-    bool separate,
-    List<Paint> paints,
-  ) {
+    List<Paint> paints, {
+    required bool separate,
+  }) {
     if (gpu != this.gpu ||
         maxSize != this.maxSize ||
         backend != scene.backend ||

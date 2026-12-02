@@ -42,7 +42,9 @@ import 'package:rasterizer_gpu/rasterizer_gpu.dart';
 ///
 /// Without paint layers, its [paint] does both jobs. Its color's RGB, style,
 /// stroke settings, antialiasing and shader draw the path as a layer's would,
-/// and its alpha and other fields apply over the result.
+/// and its alpha and other fields apply over the result. So setting its
+/// color to another RGB imports the path again; to animate its color, tint
+/// it, as a [ColorEffect] does, which doesn't.
 ///
 /// The GPU renderers flatten its path into polylines once, to within 1/4 of a
 /// device pixel when the path's longer side is drawn [maxSize] device pixels
@@ -146,9 +148,9 @@ class RasterizerPathComponent({
   RasterizerGlow? _glow;
   RasterizerBackend? _backend;
 
-  // Imports that no component uses any more. The next update frees them,
-  // after the frames that drew them have rendered.
-  final List<RasterizerScene> _retired = [];
+  // Its game, if the game has HasRasterizer, which frees the imports that it
+  // retires.
+  HasRasterizer? _game;
 
   // Copies of its paint layers, which [_drawPaths] fades or filters, and the
   // fields they were copied from. A change to any layer makes new copies.
@@ -168,13 +170,8 @@ class RasterizerPathComponent({
   void onMount() {
     super.onMount();
     final game = findGame();
+    _game = game is HasRasterizer ? game : null;
     _gpu = game is HasRasterizer ? game.rasterizerGpu : null;
-  }
-
-  @override
-  void update(double dt) {
-    super.update(dt);
-    _freeRetired();
   }
 
   @override
@@ -346,8 +343,8 @@ class RasterizerPathComponent({
 
   /// Stops using its import, and frees it if no other component uses it.
   ///
-  /// It frees the import right away if [now], or else at its next update,
-  /// after the frames that drew it have rendered.
+  /// It frees the import right away if [now], or else at its game's next
+  /// update, after the frames that drew it have rendered.
   void _release({bool now = false}) {
     final shared = _shared;
     if (shared == null) {
@@ -358,22 +355,16 @@ class RasterizerPathComponent({
     if (scene == null) {
       return;
     }
-    if (now) {
+    final game = _game;
+    if (now || game == null) {
       scene.dispose();
     } else {
-      _retired.add(scene);
+      retireScene(game, scene);
     }
   }
 
-  void _freeRetired() {
-    for (final scene in _retired) {
-      scene.dispose();
-    }
-    _retired.clear();
-  }
-
-  /// Stops using its import, and immediately frees the imports that no other
-  /// component uses.
+  /// Stops using its import, and immediately frees it if no other component
+  /// uses it.
   ///
   /// It's called outside a frame: by `releaseRemoved` at the end of the
   /// game's update in which the component was removed and not added again,
@@ -382,7 +373,6 @@ class RasterizerPathComponent({
   /// its path again.
   void _releaseAll() {
     _release(now: true);
-    _freeRetired();
     _fields = const [];
   }
 
@@ -391,8 +381,9 @@ class RasterizerPathComponent({
   // parent.
   @override
   void onRemove() {
-    if (findGame() is HasRasterizer) {
-      releaseLater(this);
+    final game = findGame();
+    if (game is HasRasterizer) {
+      releaseLater(game, this);
     } else {
       _releaseAll();
     }

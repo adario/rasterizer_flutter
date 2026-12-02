@@ -23,6 +23,8 @@ import 'package:flame_rasterizer/flame_rasterizer.dart';
 import 'package:flutter/foundation.dart' show debugPrint;
 import 'package:flutter_test/flutter_test.dart';
 
+import 'canvas_renderer.dart';
+
 const _size = 40;
 
 Uint8List _bytes(String svg) => Uint8List.fromList(utf8.encode(svg));
@@ -60,11 +62,10 @@ final _empty = _bytes(
 /// drawn 10 × 10 at its top left.
 Future<_Game> _gameWith(RasterizerSvg svg) async {
   final game = _Game()..onGameResize(Vector2.all(_size.toDouble()));
+  // Removing a game twice is harmless, so tests can still remove theirs.
+  addTearDown(game.onRemove);
   game.add(RasterizerSvgComponent(svg: svg, size: Vector2.all(10)));
-  await game.onLoad();
-  // ignore: invalid_use_of_internal_member
-  game.mount();
-  game.update(0);
+  await game.start();
   await game.rasterizerReady;
   return game;
 }
@@ -107,7 +108,7 @@ void main() {
       expect(_pixel(pixels, 9, 9), _clear);
       expect(_pixel(pixels, 31, 31), _clear);
       svg.dispose();
-    });
+    }, skip: skipImportOnWeb(backend));
   }
 
   test("its paint's alpha fades each path, and its other fields apply as a "
@@ -177,10 +178,7 @@ void main() {
       ),
     );
     // Loaded and mounted, without a GameWidget.
-    await game.onLoad();
-    // ignore: invalid_use_of_internal_member
-    game.mount();
-    game.update(0);
+    await game.start();
     expect(game.rasterizer, isNull);
     final pixels = await _picture(game.render);
     expect(_pixel(pixels, 5, 5), _clear);
@@ -193,6 +191,7 @@ void main() {
   test(
     'the canvas renderer draws an SVG imported for the mesh renderer',
     () async {
+      useCanvasRenderer();
       final svg = RasterizerSvg.debugFromBytes(_square, RasterizerBackend.mesh);
       final game = await _gameWith(svg);
       expect(game.rasterizer!.backend, RasterizerBackend.canvas);
@@ -202,6 +201,7 @@ void main() {
       game.onRemove();
       svg.dispose();
     },
+    skip: skipImportOnWeb(RasterizerBackend.mesh),
   );
 
   test("an SVG that dart:ui can't parse draws nothing with dart:ui, and warns "
@@ -210,6 +210,7 @@ void main() {
     final print = debugPrint;
     debugPrint = (message, {wrapWidth}) => messages.add(message);
     addTearDown(() => debugPrint = print);
+    useCanvasRenderer();
     final svg = RasterizerSvg.debugFromBytes(
       _undecodable,
       RasterizerBackend.mesh,
@@ -229,7 +230,29 @@ void main() {
     );
     game.onRemove();
     svg.dispose();
-  });
+  }, skip: skipImportOnWeb(RasterizerBackend.mesh));
+
+  test("an SVG imported for another renderer than the game's draws its "
+      'paths with dart:ui, and warns once', () async {
+    final messages = <String?>[];
+    final print = debugPrint;
+    debugPrint = (message, {wrapWidth}) => messages.add(message);
+    addTearDown(() => debugPrint = print);
+    // The game draws with the mesh renderer where it's supported.
+    final svg = RasterizerSvg.debugFromBytes(_square, RasterizerBackend.gpu);
+    final game = await _gameWith(svg);
+    for (var i = 0; i < 2; i++) {
+      final pixels = await _picture(game.render);
+      expect(_pixel(pixels, 5, 5), _red);
+      expect(_pixel(pixels, 15, 15), _clear);
+    }
+    final mismatched = game.rasterizer!.backend != RasterizerBackend.canvas;
+    expect(
+      messages.where((m) => m!.contains('so it draws its paths with dart:ui')),
+      hasLength(mismatched ? 1 : 0),
+    );
+    svg.dispose();
+  }, skip: skipImportOnWeb(RasterizerBackend.gpu));
 
   test('an SVG with an empty rect adds nothing to a frame', () async {
     final svg = RasterizerSvg.debugFromBytes(_empty, RasterizerBackend.canvas);

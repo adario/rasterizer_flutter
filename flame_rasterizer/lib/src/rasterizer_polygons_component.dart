@@ -14,11 +14,12 @@ import 'package:rasterizer_gpu/rasterizer_gpu.dart';
 /// A [PositionComponent] that draws [RasterizerPolygons] with rasterizer_gpu
 /// in a game with [HasRasterizer].
 ///
-/// Use it for shapes that a game rebuilds often, such as every frame. The GPU
-/// renderers draw polygons without the flattening step that paths need, and
-/// the component doesn't make polygons for hit tests as a Flame
-/// `PathComponent` does. Its size is the size of the polygons' bounds, and it
-/// draws the polygons shifted so that the bounds start at its origin.
+/// Use it for shapes that a game rebuilds often, such as every frame, by
+/// setting [polygons]. The GPU renderers draw polygons without the flattening
+/// step that paths need, and the component doesn't make polygons for hit
+/// tests as a Flame `PathComponent` does. Its size is the size of the
+/// polygons' bounds, and it draws the polygons shifted so that the bounds
+/// start at its origin.
 ///
 /// The first time it's drawn, it imports the polygons: it makes a
 /// [RasterizerScene] of them for the game's renderer. It draws them with its
@@ -26,7 +27,7 @@ import 'package:rasterizer_gpu/rasterizer_gpu.dart';
 /// non-zero rule. Then it applies the paint's alpha and other fields to the
 /// result, as a [RasterizerPathComponent] without paint layers does. So
 /// [OpacityEffect], [ColorEffect], [HueEffect] and `tint` don't make it
-/// import the polygons again.
+/// import the polygons again, but setting its color to another RGB does.
 ///
 /// It draws with its [paint] alone and ignores [paintLayers], with a debug
 /// warning the first time a component has some. For paint layers, draw
@@ -43,8 +44,7 @@ import 'package:rasterizer_gpu/rasterizer_gpu.dart';
 /// [Canvas.drawPath]. In the game's own canvas, before the renderer is ready,
 /// it draws nothing, unless it can't import its paint.
 class RasterizerPolygonsComponent({
-  /// The polygons it draws. They must not change.
-  required final RasterizerPolygons polygons,
+  required RasterizerPolygons polygons,
   double? maxSize,
   RasterizerGlow? glow,
 
@@ -88,9 +88,30 @@ class RasterizerPolygonsComponent({
   /// [RasterizerPathComponent.glow].
   RasterizerGlow? glow = glow;
 
+  /// The polygons it draws, which must not change.
+  ///
+  /// Setting other polygons sets [size] to their bounds' size, and imports
+  /// them the next time the component is drawn. The import of the previous
+  /// polygons is freed at the game's next update, unless other components
+  /// draw it.
+  RasterizerPolygons get polygons => _polygons;
+  RasterizerPolygons _polygons = polygons;
+
+  set polygons(RasterizerPolygons value) {
+    if (identical(value, _polygons)) {
+      return;
+    }
+    // Before _polygons changes, as it's the key of the import it shares.
+    _release();
+    _fields = null;
+    _polygons = value;
+    _topLeft = value.bounds.topLeft;
+    size.setValues(value.bounds.width, value.bounds.height);
+  }
+
   // The top left of the polygons' bounds. The component draws its import
   // shifted back by it, so that the bounds start at its origin.
-  late final Offset _topLeft = polygons.bounds.topLeft;
+  Offset _topLeft = polygons.bounds.topLeft;
 
   // The game's GPU renderer, once the component is mounted in a game with
   // HasRasterizer.
@@ -98,8 +119,10 @@ class RasterizerPolygonsComponent({
 
   SharedScene? _shared;
 
-  // Whether a component warned that it ignores its paint layers.
-  static bool _warnedOfLayers = false;
+  // The games in which a component warned that it ignores its paint layers,
+  // and _noGame for components outside a game with HasRasterizer.
+  static final _warnedOfLayers = Expando<bool>('warned of layers');
+  static final _noGame = Object();
 
   // The paint fields, glow and backend of its last import, or of its last
   // failed attempt to import. Null before it's first drawn.
@@ -107,9 +130,9 @@ class RasterizerPolygonsComponent({
   RasterizerGlow? _glow;
   RasterizerBackend? _backend;
 
-  // Imports that no component uses any more. The next update frees them,
-  // after the frames that drew them have rendered.
-  final List<RasterizerScene> _retired = [];
+  // Its game, if the game has HasRasterizer, which frees the imports that it
+  // retires.
+  HasRasterizer? _game;
 
   /// For tests: the import it draws, or null before it's drawn into a game's
   /// canvas, or while its paint can't be imported.
@@ -120,20 +143,17 @@ class RasterizerPolygonsComponent({
   void onMount() {
     super.onMount();
     final game = findGame();
+    _game = game is HasRasterizer ? game : null;
     _gpu = game is HasRasterizer ? game.rasterizerGpu : null;
-  }
-
-  @override
-  void update(double dt) {
-    super.update(dt);
-    _freeRetired();
   }
 
   @override
   void render(Canvas canvas) {
     // Not in release builds, whose users can't act on it.
-    if (!kReleaseMode && !_warnedOfLayers && hasPaintLayers) {
-      _warnedOfLayers = true;
+    if (!kReleaseMode &&
+        hasPaintLayers &&
+        _warnedOfLayers[_game ?? _noGame] == null) {
+      _warnedOfLayers[_game ?? _noGame] = true;
       debugPrint(
         'flame_rasterizer: a RasterizerPolygonsComponent ignores its paint '
         "layers; draw the polygons' path with a RasterizerPathComponent "
@@ -212,8 +232,8 @@ class RasterizerPolygonsComponent({
 
   /// Stops using its import, and frees it if no other component uses it.
   ///
-  /// It frees the import right away if [now], or else at its next update,
-  /// after the frames that drew it have rendered.
+  /// It frees the import right away if [now], or else at its game's next
+  /// update, after the frames that drew it have rendered.
   void _release({bool now = false}) {
     final shared = _shared;
     if (shared == null) {
@@ -224,22 +244,16 @@ class RasterizerPolygonsComponent({
     if (scene == null) {
       return;
     }
-    if (now) {
+    final game = _game;
+    if (now || game == null) {
       scene.dispose();
     } else {
-      _retired.add(scene);
+      retireScene(game, scene);
     }
   }
 
-  void _freeRetired() {
-    for (final scene in _retired) {
-      scene.dispose();
-    }
-    _retired.clear();
-  }
-
-  /// Stops using its import, and immediately frees the imports that no other
-  /// component uses.
+  /// Stops using its import, and immediately frees it if no other component
+  /// uses it.
   ///
   /// It's called outside a frame: by `releaseRemoved` at the end of the
   /// game's update in which the component was removed and not added again,
@@ -248,7 +262,6 @@ class RasterizerPolygonsComponent({
   /// its polygons again.
   void _releaseAll() {
     _release(now: true);
-    _freeRetired();
     _fields = null;
   }
 
@@ -257,8 +270,9 @@ class RasterizerPolygonsComponent({
   // parent.
   @override
   void onRemove() {
-    if (findGame() is HasRasterizer) {
-      releaseLater(this);
+    final game = findGame();
+    if (game is HasRasterizer) {
+      releaseLater(game, this);
     } else {
       _releaseAll();
     }

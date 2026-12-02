@@ -4,10 +4,10 @@
 //
 // The component draws its polygons into the game's runs, with its paint as a
 // layer, as a RasterizerPathComponent without paint layers does. Its size is
-// the size of the polygons' bounds. Components made with the same polygons
-// share an import, and removing them, or their game, frees it. Outside a
-// game with HasRasterizer, the component draws the polygons' path with
-// drawPath. It ignores paint layers, with a warning.
+// the size of the polygons' bounds, also when they're set. Components made
+// with the same polygons share an import, and removing them, or their game,
+// frees it. Outside a game with HasRasterizer, the component draws the
+// polygons' path with drawPath. It ignores paint layers, with a warning.
 
 import 'dart:typed_data';
 import 'dart:ui';
@@ -15,6 +15,7 @@ import 'dart:ui';
 import 'package:flame/components.dart';
 import 'package:flame/game.dart';
 import 'package:flame_rasterizer/flame_rasterizer.dart';
+import 'package:flame_rasterizer/src/shared_scenes.dart' show debugRetiredCount;
 import 'package:flutter/foundation.dart' show debugPrint;
 import 'package:flutter_test/flutter_test.dart';
 
@@ -53,9 +54,9 @@ class _Game() extends FlameGame with HasRasterizer;
 Future<FlameGame> _game(List<Component> components, {bool ready = true}) async {
   final game = (ready ? _Game() : FlameGame())
     ..onGameResize(Vector2.all(_size.toDouble()));
-  await game.onLoad();
-  // ignore: invalid_use_of_internal_member
-  game.mount();
+  // Removing a game twice is harmless, so tests can still remove theirs.
+  addTearDown(game.onRemove);
+  await game.start();
   game.world.addAll(components);
   await game.ready();
   if (game is HasRasterizer) {
@@ -104,29 +105,36 @@ void main() {
     expect(_pixel(pixels, 8, 20), [0, 0, 0, 0]);
     expect(_pixel(pixels, 20, 12), [0, 0, 0, 0]);
     expect((game as HasRasterizer).rasterizerFrame!.runs, hasLength(1));
-    expect(polygons.debugScene!.backend, RasterizerBackend.canvas);
+    expect(
+      polygons.debugScene!.backend,
+      game.rasterizer!.backend,
+    );
     expect(polygons.debugScene!.pathCount, 1);
     game.onRemove();
   });
 
-  test('it ignores paint layers, and warns once', () async {
+  test('it ignores paint layers, and warns once per game', () async {
     final messages = <String?>[];
     final print = debugPrint;
     debugPrint = (message, {wrapWidth}) => messages.add(message);
     addTearDown(() => debugPrint = print);
-    final layered = [
+    List<Component> layered() => [
       for (var i = 0; i < 2; i++)
         _polygons()..paintLayers = [Paint()..color = _blue],
     ];
-    final game = await _game(layered);
+    Iterable<String?> warnings() =>
+        messages.where((m) => m!.contains('ignores its paint layers'));
+    final game = await _game(layered());
     await _render(game);
     final pixels = await _render(game);
     expect(_pixel(pixels, 12, 20), [255, 0, 0, 255]);
-    expect(
-      messages.where((m) => m!.contains('ignores its paint layers')),
-      hasLength(1),
-    );
+    expect(warnings(), hasLength(1));
     game.onRemove();
+    final other = await _game(layered());
+    await _render(other);
+    await _render(other);
+    expect(warnings(), hasLength(2));
+    other.onRemove();
   });
 
   test('components made with the same polygons share an import, unless '
@@ -156,6 +164,29 @@ void main() {
     pixels = await _render(game);
     expect(_pixel(pixels, 12, 20), [0, 0, 255, 255]);
     expect(polygons.debugScene, isNot(same(scene)));
+    game.onRemove();
+  });
+
+  test('setting other polygons resizes it and imports them, and frees the '
+      "previous import at the game's update", () async {
+    final component = _polygons();
+    final game = await _game([component]);
+    await _render(game);
+    final scene = component.debugScene;
+    // One 10 × 10 square.
+    component.polygons = RasterizerPolygons(
+      Float32List.fromList([0, 0, 10, 0, 10, 10, 0, 10]),
+      Int32List.fromList([4]),
+    );
+    expect(component.size, Vector2.all(10));
+    final pixels = await _render(game);
+    // The square spans 15 to 25 both ways.
+    expect(_pixel(pixels, 12, 20), [0, 0, 0, 0]);
+    expect(_pixel(pixels, 20, 20), [255, 0, 0, 255]);
+    expect(component.debugScene, isNot(same(scene)));
+    expect(debugRetiredCount(game), 1);
+    game.update(0);
+    expect(debugRetiredCount(game), 0);
     game.onRemove();
   });
 

@@ -5,9 +5,11 @@
 // When a component throws while the game draws its tree, the run that ended
 // before it must still draw, and the frame must render. A renderer created
 // after the game is removed must be disposed of. A renderer that fails to be
-// created must fall back to the canvas renderer. Settings the renderer can't
-// take must throw on every frame. And the frame must be at the device pixel
-// ratio of the game's view.
+// created must fall back to the canvas renderer, and report the error.
+// Settings the renderer can't take must throw on every frame. The frame must
+// be at the device pixel ratio of the game's view, or lower, to fit the
+// renderer's largest viewport. And a game can pick the atlas renderer, which
+// draws under `--enable-impeller --enable-flutter-gpu`.
 
 import 'dart:convert';
 import 'dart:typed_data';
@@ -41,6 +43,11 @@ class _BadSamples() extends FlameGame with HasRasterizer {
   int get rasterizerMeshSamples => 2;
 }
 
+class _CanvasGpu() extends FlameGame with HasRasterizer {
+  @override
+  RasterizerBackend get rasterizerGpu => RasterizerBackend.canvas;
+}
+
 // A game whose GPU renderer fails to be created, as on a driver error.
 class _Failing() extends FlameGame with HasRasterizer {
   @override
@@ -53,13 +60,63 @@ class _Throwing() extends Component {
   void render(Canvas canvas) => throw StateError('render failed');
 }
 
+// The game's renderer, with a largest viewport of 16 pixels per side, as the
+// GPU renderers have one (4096 or more).
+class _SmallViewport(final RasterizerRenderer _renderer)
+    implements RasterizerRenderer {
+  @override
+  int? get maxViewportSize => 16;
+
+  @override
+  RasterizerBackend get backend => _renderer.backend;
+
+  @override
+  int get slots => _renderer.slots;
+
+  @override
+  int get atlasResizes => _renderer.atlasResizes;
+
+  @override
+  int get atlasBytes => _renderer.atlasBytes;
+
+  @override
+  void trimAtlas() => _renderer.trimAtlas();
+
+  @override
+  RasterizerFrame beginFrame(int width, int height, {bool curves = true}) =>
+      _renderer.beginFrame(width, height, curves: curves);
+
+  @override
+  void dispose() => _renderer.dispose();
+}
+
+class _SmallGame() extends FlameGame with HasRasterizer {
+  @override
+  Future<RasterizerRenderer> debugCreateRenderer() async =>
+      _SmallViewport(await super.debugCreateRenderer());
+}
+
+// A game that picks the atlas renderer.
+class _AtlasGame() extends FlameGame with HasRasterizer {
+  @override
+  RasterizerBackend get rasterizerGpu => RasterizerBackend.gpu;
+}
+
+/// Returns [game]'s frame, [width] × [height], as RGBA.
+Future<Uint8List> _render(FlameGame game, int width, int height) async {
+  final recorder = PictureRecorder();
+  game.render(Canvas(recorder));
+  final image = await recorder.endRecording().toImage(width, height);
+  final data = await image.toByteData();
+  image.dispose();
+  return data!.buffer.asUint8List();
+}
+
 void main() {
   test('a component that throws leaves the run before it drawn', () async {
     final svg = RasterizerSvg.fromBytes(_square);
     final game = _Game()..onGameResize(Vector2.all(_size.toDouble()));
-    await game.onLoad();
-    // ignore: invalid_use_of_internal_member
-    game.mount();
+    await game.start();
     game.world.addAll([
       RasterizerSvgComponent(
         svg: svg,
@@ -107,9 +164,18 @@ void main() {
     expect(game.rasterizerFrame, isNull);
   });
 
-  test('a renderer that fails to be created falls back to canvas', () async {
+  test('a renderer that fails to be created falls back to canvas, and '
+      'reports the error', () async {
+    final errors = <FlutterErrorDetails>[];
+    final onError = FlutterError.onError;
+    FlutterError.onError = errors.add;
+    addTearDown(() => FlutterError.onError = onError);
     final game = _Failing()..onGameResize(Vector2.all(_size.toDouble()));
     final renderer = await game.rasterizerReady;
+    expect(errors, hasLength(1));
+    expect(errors.single.exception, isStateError);
+    expect(errors.single.stack, isNotNull);
+    expect(errors.single.silent, isTrue);
     expect(renderer.backend, RasterizerBackend.canvas);
     expect(game.rasterizer, same(renderer));
     game.render(Canvas(PictureRecorder()));
@@ -118,7 +184,7 @@ void main() {
   });
 
   test("settings the renderer can't take throw each frame", () {
-    for (final game in [_BadSlots(), _BadSamples()]) {
+    for (final game in [_BadSlots(), _BadSamples(), _CanvasGpu()]) {
       game.onGameResize(Vector2.all(_size.toDouble()));
       expect(() => game.rasterizerReady, throwsArgumentError);
       for (var i = 0; i < 2; i++) {
@@ -155,5 +221,63 @@ void main() {
     }
     expect(game.rasterizerFrame?.width, (_size * 2.5).ceil());
     await tester.pumpWidget(const SizedBox());
+  });
+
+  test("a game larger than the renderer's largest viewport draws its frame "
+      'at a lower resolution that fits', () async {
+    final svg = RasterizerSvg.fromBytes(_square);
+    addTearDown(svg.dispose);
+    // Square, and twice as wide as it's high.
+    for (final (width, height) in [(_size, _size), (_size, _size ~/ 2)]) {
+      final game = _SmallGame()
+        ..onGameResize(Vector2(width.toDouble(), height.toDouble()));
+      await game.start();
+      game.world.add(
+        RasterizerSvgComponent(
+          svg: svg,
+          size: Vector2.all(10),
+          anchor: Anchor.center,
+        ),
+      );
+      await game.ready();
+      await game.rasterizerReady;
+      final pixels = await _render(game, width, height);
+      final frame = game.rasterizerFrame!;
+      expect((frame.width, frame.height), (16, 16 * height ~/ width));
+      // Still drawn at its place in the game, scaled up.
+      final i = 4 * (height ~/ 2 * width + width ~/ 2);
+      expect(pixels.sublist(i, i + 4), [255, 0, 0, 255]);
+      final corner = 4 * (2 * width + 2);
+      expect(pixels.sublist(corner, corner + 4), [0, 0, 0, 0]);
+      game.onRemove();
+    }
+  });
+
+  test('a game can pick the atlas renderer, and draw SVGs loaded for it into '
+      'its runs', () async {
+    final svg = RasterizerSvg.fromBytes(_square, gpu: RasterizerBackend.gpu);
+    addTearDown(svg.dispose);
+    final game = _AtlasGame()..onGameResize(Vector2.all(_size.toDouble()));
+    addTearDown(game.onRemove);
+    await game.start();
+    game.world.add(
+      RasterizerSvgComponent(
+        svg: svg,
+        size: Vector2.all(10),
+        anchor: Anchor.center,
+      ),
+    );
+    await game.ready();
+    final renderer = await game.rasterizerReady;
+    // The atlas renderer where it's supported, as under
+    // `--enable-impeller --enable-flutter-gpu`, else the canvas renderer.
+    final backend = RasterizerGpu.of(RasterizerBackend.gpu).backend;
+    expect(renderer.backend, backend);
+    expect(svg.scene.backend, backend);
+    final pixels = await _render(game, _size, _size);
+    const i = 4 * (20 * _size + 20);
+    expect(pixels.sublist(i, i + 4), [255, 0, 0, 255]);
+    expect(game.rasterizerFrame!.entryCount, 1);
+    expect(game.rasterizerFrame!.runs, hasLength(1));
   });
 }

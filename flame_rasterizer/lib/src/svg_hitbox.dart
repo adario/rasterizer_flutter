@@ -32,7 +32,8 @@ import 'package:rasterizer_gpu/rasterizer_gpu.dart';
 /// [PathComponent.new]). The outline closes the contours of filled paths, as
 /// SVG does when it fills them. The closed contours of paths that are only
 /// stroked collide along the middle of the stroke, and their open contours
-/// don't collide at all.
+/// don't collide at all. Holes, such as a ring's or those of an even-odd
+/// fill, collide as if filled.
 ///
 /// Making the polygons is most of what a hitbox costs. So hitboxes that
 /// sample one outline the same way, such as for the same size, share their
@@ -48,6 +49,10 @@ import 'package:rasterizer_gpu/rasterizer_gpu.dart';
 /// hitbox is rotated by an angle that isn't a multiple of 90 degrees. The
 /// hitbox transforms its polygons only when they're needed: when its box
 /// overlaps another hitbox's, and for hit tests and rays.
+///
+/// So, compared with a [PathHitbox] given the same polygons, it's made and
+/// moved several times faster, and it takes a fraction of the memory until
+/// it first collides.
 class SvgHitbox(
   /// The SVG outline that the hitbox is made from.
   final SvgOutline outline, {
@@ -62,8 +67,10 @@ class SvgHitbox(
   ///
   /// It samples the polygons every [sampling] and simplifies them within
   /// [tolerance], which defaults to half the sampling. Both are in the units
-  /// of [size], which defaults to the size of the outline's rect. See
-  /// [PathComponent.new] for these and for [filter].
+  /// of [size], which defaults to the size of the outline's rect. So pass the
+  /// parent's size: without it, the polygons are too coarse for an SVG drawn
+  /// larger than its rect. See [PathComponent.new] for these and for
+  /// [filter].
   this
     : super(
         // PathComponent samples its path in its constructor. An empty path
@@ -158,7 +165,8 @@ class SvgHitbox(
   // PathComponent keeps its polygons, and what it derives from them, private.
   // So the members below copy PathComponent's members that read them, except
   // that they read the shared polygons. PathComponent's other members reach
-  // the polygons through these.
+  // the polygons through these. Passing the shared polygons to PathHitbox
+  // instead would copy them for each hitbox (see the class's documentation).
 
   late final _Polygons _polygons;
 
@@ -219,9 +227,18 @@ class SvgHitbox(
 
   @override
   bool containsLocalPoint(Vector2 point) {
-    // Checks in the game's coordinates, because PathComponent's check of
-    // local points is private.
-    return containsPoint(absolutePositionOf(point));
+    // As PathComponent checks its own polygons, which are private.
+    if (size.x == 0 || size.y == 0) {
+      return false;
+    }
+    for (final polygon in _polygons.vertices) {
+      // Flame marks it internal, but it's PathComponent's own check.
+      // ignore: invalid_use_of_internal_member
+      if (PolygonComponent.polygonContainsPoint(point, polygon)) {
+        return true;
+      }
+    }
+    return false;
   }
 
   @override
