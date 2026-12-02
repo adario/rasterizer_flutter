@@ -416,6 +416,62 @@ void main() {
     svg.dispose();
   });
 
+  test('its polygons follow rotations on both sides of a non-uniform scale '
+      'that cancel out', () async {
+    final svg = RasterizerSvg.fromBytes(_triangle);
+    final shape = _Shape(svg, position: Vector2.zero());
+    final outer = PositionComponent(
+      children: [
+        PositionComponent(scale: Vector2(2, 1), children: [shape]),
+      ],
+    );
+    await _mounted([outer]);
+    final hitbox = shape.children.whereType<SvgHitbox>().single;
+    expect(_bounds(hitbox), const Rect.fromLTRB(0, 0, 20, 10));
+    // Its absolute position, scale and angle stay the same, but the scale now
+    // stretches it vertically.
+    outer.angle = pi / 2;
+    shape.angle = -pi / 2;
+    expect(
+      _bounds(hitbox),
+      rectMoreOrLessEquals(const Rect.fromLTRB(0, 0, 10, 20), epsilon: 1e-4),
+    );
+    svg.dispose();
+  });
+
+  test(
+    'its box holds its polygons under translations that cancel out',
+    () async {
+      // A float32 vector rounds 30010.001 to a multiple of 1/512, so mapped
+      // one ancestor at a time, as absolutePositionOf maps it, the right edge
+      // would end up past the box, at 10.00195.
+      final svg = RasterizerSvg.fromBytes(
+        _bytes(
+          '<svg xmlns="http://www.w3.org/2000/svg" width="10.001" height="10" '
+          'viewBox="0 0 10.001 10"><rect width="10.001" height="10" '
+          'fill="#ff0000"/></svg>',
+        ),
+      );
+      final shape = RasterizerSvgComponent(svg: svg, size: Vector2(10.001, 10));
+      final hitbox = SvgHitbox(svg.outline, size: shape.size);
+      shape.add(hitbox);
+      await _mounted([
+        PositionComponent(
+          position: Vector2(-30000, 0),
+          children: [
+            PositionComponent(position: Vector2(30000, 0), children: [shape]),
+          ],
+        ),
+      ]);
+      final aabb = hitbox.aabb;
+      for (final vertex in hitbox.globalPolygons().expand((p) => p)) {
+        expect(vertex.x, inExclusiveRange(aabb.min.x, aabb.max.x));
+        expect(vertex.y, inExclusiveRange(aabb.min.y, aabb.max.y));
+      }
+      svg.dispose();
+    },
+  );
+
   test("an SVG with no paths, or no size, gives a hitbox that doesn't collide "
       'and that rays miss', () async {
     final svgs = [

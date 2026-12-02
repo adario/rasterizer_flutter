@@ -478,6 +478,36 @@ void main() {
       expect(_pixel(pixels, 5, 5), [0, 0, closeTo(128, 1), closeTo(128, 1)]);
     });
 
+    test("bounds that return null leave the layer unbounded, so a blur in the "
+        "content's paint isn't clipped", () async {
+      final recorder = ui.PictureRecorder();
+      final canvas = ui.Canvas(recorder);
+      for (final contentBounds in [
+        const ui.Rect.fromLTWH(10, 10, 10, 10),
+        null,
+      ]) {
+        RasterizerCanvas.drawWithPaint(
+          canvas,
+          ui.Paint()..blendMode = ui.BlendMode.plus,
+          (opacity, _) => canvas.drawRect(
+            const ui.Rect.fromLTWH(10, 10, 10, 10),
+            ui.Paint()
+              ..color = const ui.Color(0xffff0000)
+              ..maskFilter = const ui.MaskFilter.blur(ui.BlurStyle.normal, 3),
+          ),
+          bounds: () => contentBounds,
+        );
+        canvas.translate(0, 20);
+      }
+      final image = await recorder.endRecording().toImage(_size, _size);
+      final pixels = (await image.toByteData())!.buffer.asUint8List();
+      image.dispose();
+      // 4 pixels right of the square: past the 2 pixels' margin of the
+      // bounds, the blur is clipped; without them, it isn't.
+      expect(_pixel(pixels, 24, 15)[3], 0);
+      expect(_pixel(pixels, 24, 35)[3], greaterThan(0));
+    });
+
     test('with bounds, a srcIn layer changes only the pixels in them, and '
         'the bounds are asked for only for a layer', () async {
       var asked = 0;

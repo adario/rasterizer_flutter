@@ -451,15 +451,16 @@ class RasterizerCanvas() implements ui.Canvas {
   /// canvas's current units, such as a scene's [RasterizerScene.paintedBounds]
   /// where [draw] puts it. It's called only for a layer. The layer is then
   /// bounded and clipped to that area, so a blend mode such as srcIn changes
-  /// only the pixels there, as a sprite's does. Without it, the layer is
-  /// unbounded, and such a blend mode clears the canvas's whole clip around
-  /// the content.
+  /// only the pixels there, as a sprite's does. Without it, or if it returns
+  /// null, the layer is unbounded, and such a blend mode clears the canvas's
+  /// whole clip around the content. Return null when [draw] can paint by an
+  /// extent that isn't known, such as with a blur in one of its paints.
   static void drawWithPaint(
     ui.Canvas canvas,
     ui.Paint? paint,
     void Function(double opacity, RasterizerColorTransform? colorTransform)
     draw, {
-    ui.Rect Function()? bounds,
+    ui.Rect? Function()? bounds,
   }) {
     final opacity = paint?.color.a ?? 1;
     if (!(opacity > 0)) {
@@ -475,10 +476,13 @@ class RasterizerCanvas() implements ui.Canvas {
     }
     // A layer's bounds are only a hint, so it's clipped too. Image and mask
     // filters reach outside the content, so their layers stay unbounded.
-    final layerBounds =
+    final contentBounds =
         bounds == null || paint.imageFilter != null || paint.maskFilter != null
         ? null
-        : _withMargin(canvas, bounds());
+        : bounds();
+    final layerBounds = contentBounds == null
+        ? null
+        : _withMargin(canvas, contentBounds);
     if (layerBounds != null) {
       canvas
         ..save()

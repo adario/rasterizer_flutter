@@ -7,6 +7,10 @@
   lines first. `RasterizerScene.fromPolygons` makes a scene of them. With
   `separate: true`, the mesh renderer fills each polygon on its own instead
   of filling their union, and fills a convex polygon as a fan of triangles.
+- `RasterizerCanvas.drawWithPaint`'s `bounds` can return null, which leaves
+  the paint's layer unbounded, as for an image or mask filter of the paint.
+  So content with a blur in its own paints, whose extent isn't known, keeps
+  all of its blur.
 - The mesh renderer draws an opaque scene's entries in fewer draws. It used
   to start a new draw whenever entries switched between full and partial
   opacity. Now it draws them together, blended, and gives an unblended draw
