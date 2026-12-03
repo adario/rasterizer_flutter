@@ -1,5 +1,20 @@
 # rasterizer_flutter
 
+> [!IMPORTANT]
+> **Archived.** This folder keeps the repository as it was when its packages moved. They now live elsewhere,
+> under new names:
+>
+> - **rasterizer_gpu** is now **vector_rasterizer**, on [pub.dev](https://pub.dev/packages/vector_rasterizer), from
+>   [bluefireteam/vector_rasterizer](https://github.com/bluefireteam/vector_rasterizer). Its public types are renamed
+>   from `Rasterizer*` to `VectorRasterizer*` (`RasterizerGpu` is now `VectorRasterizer`).
+> - **flame_rasterizer** is now **flame_vector_rasterizer**, a Flame bridge package proposed in
+>   [Flame PR #4289](https://github.com/flame-engine/flame/pull/4289). Until the PR is merged, it lives on the
+>   `feat/flame-rasterizer` branch of [adario/flame](https://github.com/adario/flame/tree/feat/flame-rasterizer/packages/flame_vector_rasterizer).
+>
+> flame_rasterizer's example lives on at the repository's root, in [example](../example), adapted to the new
+> packages. Below, paths are relative to this folder, which is still a pub workspace of its own; the status and setup
+> notes no longer apply.
+
 A Flutter port of [Rasterizer](https://github.com/mindbrix/Rasterizer), Nigel Timothy Barber's GPU vector renderer for
 Apple platforms. It draws SVG files made of paths and basic shapes, and plain `dart:ui` paths. It also comes with an
 integration for the [Flame](https://flame-engine.org) game engine.
