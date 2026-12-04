@@ -133,9 +133,9 @@ mixin StoryGame<W extends World> on FlameGame<W> {
 
   /// Times the components' render for the status.
   ///
-  /// With flame_rasterizer, the time leaves out the rasterizer's frame, which
-  /// `HasRasterizer` renders afterwards. That frame's CPU, upload and encode
-  /// times appear in the renderer's own numbers instead.
+  /// With flame_vector_rasterizer, the time leaves out the rasterizer's frame,
+  /// which `HasRasterizer` renders afterwards. That frame's CPU, upload and
+  /// encode times appear in the renderer's own numbers instead.
   @override
   void render(ui.Canvas canvas) {
     _renderWatch

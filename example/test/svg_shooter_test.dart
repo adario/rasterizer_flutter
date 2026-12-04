@@ -12,7 +12,6 @@ import 'package:flame/effects.dart';
 import 'package:flame/flame.dart';
 import 'package:flame/game.dart';
 import 'package:flame/particles.dart';
-import 'package:flame_rasterizer/flame_rasterizer.dart';
 import 'package:flame_rasterizer_example/commons/example_colors.dart';
 import 'package:flame_rasterizer_example/commons/example_game.dart';
 import 'package:flame_rasterizer_example/commons/game_story.dart';
@@ -28,6 +27,7 @@ import 'package:flame_rasterizer_example/stories/games/svg_shooter/components/pl
 import 'package:flame_rasterizer_example/stories/games/svg_shooter/components/star_background_creator.dart';
 import 'package:flame_rasterizer_example/stories/games/svg_shooter/components/star_component.dart';
 import 'package:flame_rasterizer_example/stories/games/svg_shooter/svg_shooter_example.dart';
+import 'package:flame_vector_rasterizer/flame_vector_rasterizer.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -125,8 +125,8 @@ Paint svgPaintOf(PositionComponent component) =>
     component.children.whereType<HasPaint>().first.paint;
 
 void main() {
-  // Tests run without Impeller, so flame_rasterizer draws with
-  // rasterizer_gpu's canvas renderer. Only one test loads SVGs with
+  // Tests run without Impeller, so flame_vector_rasterizer draws with
+  // vector_rasterizer's canvas renderer. Only one test loads SVGs with
   // flame_svg: vector_graphics shares its loads between tests, and one
   // test's fake time doesn't run another test's loads.
   for (final (renderer, status) in [
@@ -188,7 +188,10 @@ void main() {
       // Its white SVG is tinted with its colour.
       expect(
         svgPaintOf(enemy).colorFilter,
-        RasterizerColorTransform.mode(enemy.color, BlendMode.srcATop)!.filter,
+        VectorRasterizerColorTransform.mode(
+          enemy.color,
+          BlendMode.srcATop,
+        )!.filter,
       );
       final swings = enemy.children.whereType<RotateEffect>();
       if (enemy.kind.swings) {

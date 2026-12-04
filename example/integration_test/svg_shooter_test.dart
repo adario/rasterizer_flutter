@@ -4,15 +4,16 @@
 //
 // Each game must load, draw and name its renderer in the status bar. It then
 // fires for about two seconds, sweeping from side to side, and must score,
-// whether or not the game is over by then. With flame_rasterizer, its SVGs
-// must draw in one run, under the explosions' particles. A run is a batch of
-// entries, each an SVG placed in the frame, that the renderer draws together.
+// whether or not the game is over by then. With flame_vector_rasterizer, its
+// SVGs must draw in one run, under the explosions' particles. A run is a batch
+// of entries, each an SVG placed in the frame, that the renderer draws
+// together.
 import 'package:flame/game.dart';
-import 'package:flame_rasterizer/flame_rasterizer.dart';
 import 'package:flame_rasterizer_example/commons/material.dart';
 import 'package:flame_rasterizer_example/commons/svg_renderers.dart';
 import 'package:flame_rasterizer_example/stories/games/games.dart';
 import 'package:flame_rasterizer_example/stories/games/svg_shooter/svg_shooter_example.dart';
+import 'package:flame_vector_rasterizer/flame_vector_rasterizer.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:integration_test/integration_test.dart';
 
@@ -23,7 +24,7 @@ const _timeout = Timeout(Duration(minutes: 1));
 void main() {
   final binding = IntegrationTestWidgetsFlutterBinding.ensureInitialized();
   binding.framePolicy = LiveTestWidgetsFlutterBindingFramePolicy.fullyLive;
-  RasterizerGpu.allowOpenGles = true;
+  VectorRasterizer.allowOpenGles = true;
 
   for (final renderer in SvgRenderer.values) {
     testWidgets(renderer.name, timeout: _timeout, (tester) async {

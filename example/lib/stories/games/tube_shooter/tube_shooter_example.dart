@@ -1,12 +1,12 @@
 import 'dart:math' as math;
 
 import 'package:flame/components.dart';
-import 'package:flame_rasterizer/flame_rasterizer.dart';
 import 'package:flame_rasterizer_example/commons/example_game.dart';
 import 'package:flame_rasterizer_example/commons/svg_renderers.dart';
 import 'package:flame_rasterizer_example/commons/vector_text_component.dart';
 import 'package:flame_rasterizer_example/stories/games/tube_shooter/shooter_mode.dart';
 import 'package:flame_rasterizer_example/stories/games/tube_shooter/tube_host.dart';
+import 'package:flame_vector_rasterizer/flame_vector_rasterizer.dart';
 import 'package:flutter/foundation.dart';
 
 /// A tube shooter inspired by Atari's Tempest, drawn entirely with paths: see
@@ -159,8 +159,8 @@ abstract class TubeShooterExample({
   void afterUpdate(double dt) => shooter.afterUpdate(dt);
 }
 
-/// The example with flame_rasterizer: [RasterizerPathComponent]s draw its
-/// paths, with the renderer that the Renderer knob picks.
+/// The example with flame_vector_rasterizer: [RasterizerPathComponent]s draw
+/// its paths, with the renderer that the Renderer knob picks.
 class RasterizerTubeShooterExample({
   required super.status,
   @override required final SvgRenderer renderer,
@@ -174,7 +174,7 @@ class RasterizerTubeShooterExample({
         RasterizerPathComponents<ExampleWorld>,
         RasterizerTubeHost {
   this {
-    RasterizerGpu.forceCanvas = forceCanvas;
+    VectorRasterizer.forceCanvas = forceCanvas;
   }
 
   /// Keeps [drawing]'s stroke, and gives it the shapes' glow too. If the Glow

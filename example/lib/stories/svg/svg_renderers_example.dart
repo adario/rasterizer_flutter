@@ -2,9 +2,9 @@ import 'dart:math' as math;
 
 import 'package:flame/components.dart';
 import 'package:flame/effects.dart';
-import 'package:flame_rasterizer/flame_rasterizer.dart';
 import 'package:flame_rasterizer_example/commons/example_game.dart';
 import 'package:flame_rasterizer_example/commons/svg_renderers.dart';
+import 'package:flame_vector_rasterizer/flame_vector_rasterizer.dart';
 import 'package:flutter/widgets.dart';
 
 export '../../commons/svg_renderers.dart'
@@ -49,17 +49,17 @@ abstract class SvgRenderersExample(
       : RasterizerRenderersExample(settings, status: status, from: from);
 
   static const description = '''
-    The same SVG drawn many times, by flame_rasterizer or by flame_svg: one in
+    The same SVG drawn many times, by flame_vector_rasterizer or by flame_svg: one in
     the centre, and a ring of 10 to 500 around it, all rotating.
 
-    GPU (mesh), GPU (atlas) and Canvas draw with flame_rasterizer, through one
-    of rasterizer_gpu's renderers. The mesh renderer, the default, imports
+    GPU (mesh), GPU (atlas) and Canvas draw with flame_vector_rasterizer, through one
+    of vector_rasterizer's renderers. The mesh renderer, the default, imports
     each SVG once into triangles that stay on the GPU. The atlas renderer
     rasterizes the SVGs into an atlas each frame. The canvas renderer draws
     their paths into Flutter's canvas. A GPU entry is inactive where its
     renderer can't run, as on the web. Flame SVG draws with flame_svg, which
     caches each SVG as an image per size on screen. Zoomed in,
-    flame_rasterizer stays sharp, while flame_svg makes new images or scales
+    flame_vector_rasterizer stays sharp, while flame_svg makes new images or scales
     the ones it cached, as the cache knobs say.
 
     The other knobs pick the SVG and the SVG number, fade the ring's SVGs,
@@ -67,7 +67,7 @@ abstract class SvgRenderersExample(
     a new game, which turns on from the same angles. The bar under the game
     shows the renderer, the frame times and the renderer's own numbers.
 
-    flame_rasterizer doesn't support clip paths, so alien, invader_1,
+    flame_vector_rasterizer doesn't support clip paths, so alien, invader_1,
     invader_2, recycle, recycle_merge, setup and setup_merge draw unclipped
     with it.
   ''';
@@ -309,7 +309,7 @@ abstract class SvgRenderersExample(
   }
 }
 
-/// The example with flame_rasterizer: [RasterizerSvgComponent]s draw its
+/// The example with flame_vector_rasterizer: [RasterizerSvgComponent]s draw its
 /// SVG, with the renderer that the Renderer knob picks.
 class RasterizerRenderersExample(
   super._settings, {
@@ -318,7 +318,7 @@ class RasterizerRenderersExample(
 }) extends SvgRenderersExample
     with HasRasterizer, ExampleRasterizer, RasterizerSvgs {
   this {
-    RasterizerGpu.forceCanvas = forceCanvas;
+    VectorRasterizer.forceCanvas = forceCanvas;
   }
 
   @override

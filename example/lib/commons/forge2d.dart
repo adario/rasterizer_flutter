@@ -6,11 +6,11 @@ import 'package:flame/extensions.dart';
 import 'package:flame/geometry.dart' show convexPieces;
 import 'package:flame_forge2d/flame_forge2d.dart' as forge2d show World;
 import 'package:flame_forge2d/flame_forge2d.dart' hide World;
-import 'package:flame_rasterizer/flame_rasterizer.dart';
 import 'package:flame_rasterizer_example/commons/example_colors.dart';
 import 'package:flame_rasterizer_example/commons/example_game.dart';
 import 'package:flame_rasterizer_example/commons/svg_renderers.dart';
 import 'package:flame_rasterizer_example/commons/vector_text_component.dart';
+import 'package:flame_vector_rasterizer/flame_vector_rasterizer.dart';
 import 'package:flutter/foundation.dart';
 
 /// A Forge2D example's world, which runs at its game's

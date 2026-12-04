@@ -4,11 +4,11 @@ import 'dart:ui';
 import 'package:flame/components.dart';
 import 'package:flame/events.dart';
 import 'package:flame_forge2d/flame_forge2d.dart' hide World;
-import 'package:flame_rasterizer/flame_rasterizer.dart';
 import 'package:flame_rasterizer_example/commons/example_game.dart';
 import 'package:flame_rasterizer_example/commons/forge2d.dart';
 import 'package:flame_rasterizer_example/commons/svg_renderers.dart';
 import 'package:flame_rasterizer_example/commons/vector_text_component.dart';
+import 'package:flame_vector_rasterizer/flame_vector_rasterizer.dart';
 import 'package:flutter/foundation.dart';
 
 part 'revolute_joint_svgs_snapshot.dart';
@@ -22,9 +22,9 @@ typedef RevoluteJointSvgsSettings = ({SvgRenderer renderer, bool pieces});
 /// Walls along the game's edges at a zoom of 1 enclose a wheel that a motor
 /// turns, under a funnel of two ramps. Each tap drops [dropped] bodies: half
 /// are balls, and half are SVGs whose longer side is 3 to 3.5 meters. The SVG
-/// bodies draw above the others, so that flame_rasterizer draws them all in one
-/// run of a [RasterizerCanvas]. While [pieces] is true, their convex pieces
-/// draw over them in the same run.
+/// bodies draw above the others, so that flame_vector_rasterizer draws them all
+/// in one run of a [VectorRasterizerCanvas]. While [pieces] is true, their
+/// convex pieces draw over them in the same run.
 ///
 /// The status adds the number of bodies dropped to what [StoryGame] shows. As
 /// in flame_path_shapes, the body count at the top right also includes the
@@ -74,8 +74,8 @@ abstract class RevoluteJointSvgsExample({
     into the wheel.
 
     The SVG bodies collide as the convex pieces of their outlines, which
-    flame_rasterizer's SvgOutline gives, whatever draws the SVGs. They draw
-    above the other bodies, so that flame_rasterizer draws them all together,
+    flame_vector_rasterizer's SvgOutline gives, whatever draws the SVGs. They draw
+    above the other bodies, so that flame_vector_rasterizer draws them all together,
     in one run.
 
     The knobs pick the renderer, draw the convex pieces over the SVGs, zoom
@@ -224,7 +224,7 @@ class RevoluteJointSvgsWorld()
   }
 }
 
-/// The example with flame_rasterizer: [RasterizerSvgComponent]s draw its
+/// The example with flame_vector_rasterizer: [RasterizerSvgComponent]s draw its
 /// SVGs, with the renderer that the Renderer knob picks.
 class RasterizerRevoluteJointExample({
   required super.pieces,
@@ -239,7 +239,7 @@ class RasterizerRevoluteJointExample({
         RasterizerSvgs,
         RasterizerPathComponents {
   this {
-    RasterizerGpu.forceCanvas = forceCanvas;
+    VectorRasterizer.forceCanvas = forceCanvas;
   }
 }
 

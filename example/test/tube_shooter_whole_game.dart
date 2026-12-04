@@ -1,10 +1,10 @@
 // Helpers that the headless and the device tests of a whole Tube Shooter game
 // share.
 import 'package:flame/components.dart';
-import 'package:flame_rasterizer/flame_rasterizer.dart';
 import 'package:flame_rasterizer_example/stories/games/tube_shooter/components/climber_component.dart';
 import 'package:flame_rasterizer_example/stories/games/tube_shooter/shooter_mode.dart';
 import 'package:flame_rasterizer_example/stories/games/tube_shooter/tube_shooter_example.dart';
+import 'package:flame_vector_rasterizer/flame_vector_rasterizer.dart';
 import 'package:flutter/scheduler.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -12,12 +12,12 @@ import 'package:flutter_test/flutter_test.dart';
 /// [expected] renderer.
 ///
 /// It reports a renderer other than [expected], and any shown path component
-/// that has no [RasterizerScene], so it draws with `Canvas.drawPath`, or that
-/// has a scene of another renderer. It also stops at the test's end, in case
-/// the test fails before it calls [stop].
+/// that has no [VectorRasterizerScene], so it draws with `Canvas.drawPath`, or
+/// that has a scene of another renderer. It also stops at the test's end, in
+/// case the test fails before it calls [stop].
 class FallbackWatch(
   final RasterizerTubeShooterExample game,
-  final RasterizerBackend expected,
+  final VectorRasterizerBackend expected,
 ) {
   this {
     SchedulerBinding.instance.addPostFrameCallback(_check);

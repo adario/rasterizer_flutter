@@ -1,6 +1,6 @@
 """Makes the standalone games' app icons, for tool/build_standalone.py, from
 a screenshot of each game's first frame that shows READY, without READY and
-the HUD. From flame_rasterizer/example, on macOS, with ImageMagick's
+the HUD. From example/, on macOS, with ImageMagick's
 `magick`:
 
   python3 -I tool/make_icons.py

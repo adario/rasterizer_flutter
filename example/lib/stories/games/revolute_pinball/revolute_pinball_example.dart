@@ -5,7 +5,6 @@ import 'package:flame/components.dart';
 import 'package:flame/events.dart';
 import 'package:flame/extensions.dart';
 import 'package:flame_forge2d/flame_forge2d.dart' hide World;
-import 'package:flame_rasterizer/flame_rasterizer.dart';
 import 'package:flame_rasterizer_example/commons/example_colors.dart';
 import 'package:flame_rasterizer_example/commons/example_game.dart';
 import 'package:flame_rasterizer_example/commons/forge2d.dart';
@@ -19,6 +18,7 @@ import 'package:flame_rasterizer_example/stories/games/revolute_pinball/componen
 import 'package:flame_rasterizer_example/stories/games/revolute_pinball/components/guide_component.dart';
 import 'package:flame_rasterizer_example/stories/games/revolute_pinball/components/table_component.dart';
 import 'package:flame_rasterizer_example/stories/games/revolute_pinball/components/trail_component.dart';
+import 'package:flame_vector_rasterizer/flame_vector_rasterizer.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart' show KeyEventResult;
@@ -970,7 +970,7 @@ class RasterizerRevolutePinballExample({
         RasterizerSvgs,
         RasterizerPathComponents {
   this {
-    RasterizerGpu.forceCanvas = forceCanvas;
+    VectorRasterizer.forceCanvas = forceCanvas;
   }
 
   @override

@@ -2,8 +2,9 @@ import 'dart:math' as math;
 import 'dart:typed_data';
 import 'dart:ui';
 
-import 'package:flame_rasterizer/flame_rasterizer.dart' show RasterizerPolygons;
 import 'package:flame_rasterizer_example/stories/games/tube_shooter/tube.dart';
+import 'package:flame_vector_rasterizer/flame_vector_rasterizer.dart'
+    show VectorRasterizerPolygons;
 
 /// A point or a direction in 3D, in tube units.
 ///
@@ -90,15 +91,15 @@ typedef TubeBolt = ({int lane, double far});
 /// - the quads of the next tube;
 /// - where a shape at each mark shows, or null where it doesn't.
 typedef TubeQuads = ({
-  RasterizerPolygons tube,
-  RasterizerPolygons lane,
-  RasterizerPolygons spikes,
-  RasterizerPolygons flashLane,
-  RasterizerPolygons flashSpike,
-  RasterizerPolygons halo,
-  RasterizerPolygons bolts,
-  RasterizerPolygons boltHalo,
-  RasterizerPolygons next,
+  VectorRasterizerPolygons tube,
+  VectorRasterizerPolygons lane,
+  VectorRasterizerPolygons spikes,
+  VectorRasterizerPolygons flashLane,
+  VectorRasterizerPolygons flashSpike,
+  VectorRasterizerPolygons halo,
+  VectorRasterizerPolygons bolts,
+  VectorRasterizerPolygons boltHalo,
+  VectorRasterizerPolygons next,
   List<ShapePlace?> places,
 });
 
@@ -981,9 +982,9 @@ class _Lines() {
   }
 
   /// The quads added so far, in lists of their own.
-  RasterizerPolygons get quads {
+  VectorRasterizerPolygons get quads {
     final count = _length ~/ 8;
-    return RasterizerPolygons(
+    return VectorRasterizerPolygons(
       _corners.sublist(0, _length),
       Int32List(count)..fillRange(0, count, 4),
     );

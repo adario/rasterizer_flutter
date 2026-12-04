@@ -95,7 +95,7 @@ void main() {
     addTearDown(tester.view.reset);
     await tester.pumpWidget(const FlameRasterizerExamples());
     await tester.pumpAndSettle();
-    expect(find.text('flame_rasterizer Examples'), findsOneWidget);
+    expect(find.text('flame_vector_rasterizer Examples'), findsOneWidget);
     expect(find.text('Svg Renderers'), findsOneWidget);
     expect(find.text('Collidable Svgs'), findsOneWidget);
     expect(find.text('Multiple Shapes'), findsOneWidget);
@@ -361,8 +361,8 @@ void main() {
     });
   }
 
-  // Tests run without Impeller, so flame_rasterizer draws with
-  // rasterizer_gpu's canvas renderer. Each test loads a different SVG:
+  // Tests run without Impeller, so flame_vector_rasterizer draws with
+  // vector_rasterizer's canvas renderer. Each test loads a different SVG:
   // vector_graphics, under flame_svg, shares its loads between tests, and a
   // test's fake time doesn't run another test's loads.
   var nextSvg = 0;

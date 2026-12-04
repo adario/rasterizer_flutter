@@ -355,7 +355,7 @@ extension on ShooterMode {
     final glow = gameRef.linesGlow;
     PositionComponent? replace(
       PositionComponent? old,
-      RasterizerPolygons quads,
+      VectorRasterizerPolygons quads,
       Color color,
     ) {
       old?.removeFromParent();

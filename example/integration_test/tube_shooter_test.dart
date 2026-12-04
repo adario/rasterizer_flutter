@@ -6,8 +6,8 @@
 // an open one and a concave one, each with the glow on and off. A round is
 // its zoom, two seconds of play without zappers, firing while sweeping round
 // the rim, and its drop. Each game must load, draw and name its renderer in
-// the status bar. With flame_rasterizer, its paths must draw in one run: a
-// batch of entries, each a path placed in the frame, that the renderer draws
+// the status bar. With flame_vector_rasterizer, its paths must draw in one run:
+// a batch of entries, each a path placed in the frame, that the renderer draws
 // together. The tube's paths must be made again every frame of the zoom and
 // the drop. The test prints the status at the end of each phase, frame times
 // included.

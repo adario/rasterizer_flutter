@@ -5,25 +5,23 @@ It stops at the first unexpected failure: a test failing, a STALL or a non-zero 
 STOPPED, with the step, the test, its log and the steps not run, and exits with 1. `--expect=NAME:REGEX` makes the
 failure of NAME's tests whose names match REGEX expected: EXPECTED FAIL, and the run goes on. `--keep-going` runs
 every step whatever fails.
-- DIR is relative to the repository's root, e.g. rasterizer_gpu/example or flame_rasterizer/benchmark.
+- DIR is relative to the repository's root, e.g. example.
 - ENV is one variable for the build, e.g. IMPELLER_BACKEND=vulkan or IMPELLER_BACKEND=opengles for the emulator's
   Vulkan or OpenGL ES, or empty, for Flutter's own pick: OpenGL ES on the emulator.
-- TEST is the test file, with any flutter test flags, e.g. 'integration_test/golden_test.dart --dart-define=BACKEND=gpu'.
+- TEST is the test file, with any flutter test flags, e.g. 'integration_test/renderers_test.dart --name "^GPU"'.
 - DEVICE defaults to emulator-5554: macos, an iPhone's UDID, or chrome, otherwise. With chrome, the test runs on web,
   in headless Chrome, with `flutter drive` and the app's test_driver/integration_test.dart, through the chromedriver in
   the repository's build/chromedriver/ (Chrome for Testing's, of the installed Chrome's version), started for the run;
   add --wasm to TEST for skwasm rather than CanvasKit. flutter drive reports the tests only once they're all done, so
   a failure stops the run at the end of its step, and the build and run are under the 600 s watchdog. It reports only
-  widget tests' failures: a plain `test` that fails passes there, so tests run on web use testWidgets (the rasterizer_gpu
-  example's integration_test/web_test.dart). The tests'
-  `binding.reportData` is saved next to the log, as NAME.json, and its `images`, PNGs in base64 by path, as golden_test
-  writes them on web, into the folder NAME/. Keep the Mac awake: asleep, even under `caffeinate -i` (on battery, or
-  with the lid closed), it only runs in its short dark wakes, so the build takes many times as long, and flutter drive
-  loses the browser (`invalid session id`) or times out after 20 minutes, with no test failing.
+  widget tests' failures: a plain `test` that fails passes there, so tests run on web use testWidgets. The tests'
+  `binding.reportData` is saved next to the log, as NAME.json, and its `images`, PNGs in base64 by path, as the archived
+  golden_test writes them on web, into the folder NAME/. Keep the Mac awake: asleep, even under `caffeinate -i` (on
+  battery, or with the lid closed), it only runs in its short dark wakes, so the build takes many times as long, and
+  flutter drive loses the browser (`invalid session id`) or times out after 20 minutes, with no test failing.
 Each run's full output goes to the repository's build/test_logs/NAME.log. Run from anywhere, in the background,
 writing its events to a file, and follow it with tool/follow.py:
-  python3 -I tool/device_tests.py gles_probe:rasterizer_gpu/example:IMPELLER_BACKEND=opengles:integration_test/format_probe_test.dart > e.txt
-tool/matrix.py runs the usual matrix through it."""
+  python3 -I tool/device_tests.py renderers:example::integration_test/renderers_test.dart:macos > e.txt"""
 import base64, json, os, platform, re, signal, subprocess, sys, threading, time
 
 TOOL = os.path.dirname(os.path.abspath(__file__))

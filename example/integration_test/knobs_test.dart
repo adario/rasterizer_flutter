@@ -7,10 +7,10 @@
 // only where their renderers are supported, and the knob must pick the first
 // active one, unless a link picks Canvas. Tube Shooter's Glow knob must show
 // with the first active one.
-import 'package:flame_rasterizer/flame_rasterizer.dart';
 import 'package:flame_rasterizer_example/commons/material.dart';
 import 'package:flame_rasterizer_example/main.dart';
 import 'package:flame_rasterizer_example/stories/svg/svg_renderers_example.dart';
+import 'package:flame_vector_rasterizer/flame_vector_rasterizer.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:integration_test/integration_test.dart';
 import 'package:widgetbook/widgetbook.dart' show FieldCodec;
@@ -86,8 +86,8 @@ void main() {
     // ignore: avoid_print
     print(
       '  RASTERIZER_EXAMPLE knobs: mesh '
-      '${RasterizerGpu.of(RasterizerBackend.mesh).support.name}, GPU '
-      '${RasterizerGpu.support.name}, '
+      '${VectorRasterizer.of(VectorRasterizerBackend.mesh).support.name}, GPU '
+      '${VectorRasterizer.support.name}, '
       'selected ${menu.initialSelection?.text}',
     );
     expect(

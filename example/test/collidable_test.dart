@@ -2,11 +2,11 @@ import 'dart:math' as math;
 
 import 'package:flame/flame.dart';
 import 'package:flame/game.dart';
-import 'package:flame_rasterizer/flame_rasterizer.dart';
 import 'package:flame_rasterizer_example/commons/game_story.dart';
 import 'package:flame_rasterizer_example/commons/material.dart';
 import 'package:flame_rasterizer_example/commons/svg_renderers.dart';
 import 'package:flame_rasterizer_example/stories/svg/collidable_svgs_example.dart';
+import 'package:flame_vector_rasterizer/flame_vector_rasterizer.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -55,8 +55,8 @@ Future<CollidableSvgsExample> pumpGame(
 }
 
 void main() {
-  // Tests run without Impeller, so flame_rasterizer draws with
-  // rasterizer_gpu's canvas renderer. Only one test loads with flame_svg:
+  // Tests run without Impeller, so flame_vector_rasterizer draws with
+  // vector_rasterizer's canvas renderer. Only one test loads with flame_svg:
   // vector_graphics shares its loads between tests, and a test's fake time
   // doesn't run another test's loads.
   for (final (renderer, status) in [

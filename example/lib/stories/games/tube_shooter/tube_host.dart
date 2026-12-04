@@ -3,7 +3,6 @@ import 'dart:ui';
 
 import 'package:flame/components.dart';
 import 'package:flame/events.dart';
-import 'package:flame_rasterizer/flame_rasterizer.dart';
 import 'package:flame_rasterizer_example/commons/example_game.dart';
 import 'package:flame_rasterizer_example/commons/game_sounds.dart';
 import 'package:flame_rasterizer_example/commons/svg_renderers.dart';
@@ -13,6 +12,7 @@ import 'package:flame_rasterizer_example/stories/games/tube_shooter/shapes.dart'
 import 'package:flame_rasterizer_example/stories/games/tube_shooter/sounds.dart';
 import 'package:flame_rasterizer_example/stories/games/tube_shooter/tube.dart';
 import 'package:flame_rasterizer_example/stories/games/tube_shooter/tube_glow.dart';
+import 'package:flame_vector_rasterizer/flame_vector_rasterizer.dart';
 import 'package:flutter/foundation.dart'
     show TargetPlatform, defaultTargetPlatform;
 import 'package:flutter/services.dart';
@@ -95,11 +95,11 @@ abstract class TubeHost({
 
   /// The glow of the shapes' lines: 3 times as wide as the lines, and
   /// thinner with depth as the lines are.
-  static const lineGlow = RasterizerGlow.widths(3);
+  static const lineGlow = VectorRasterizerGlow.widths(3);
 
   /// The glow of the lines of the tube, its lane, the spikes and the bolts:
   /// twice as wide as the lines, and thinner with depth as the lines are.
-  static const tubeGlow = RasterizerGlow.widths(2);
+  static const tubeGlow = VectorRasterizerGlow.widths(2);
 
   final math.Random random = random ?? math.Random();
 
@@ -337,11 +337,13 @@ abstract class TubeHost({
   }
 
   /// The shapes' glow, if the Glow knob is on and the renderer draws it.
-  RasterizerGlow? get shapeGlow => _glow && rendererGlows ? lineGlow : null;
+  VectorRasterizerGlow? get shapeGlow =>
+      _glow && rendererGlows ? lineGlow : null;
 
   /// The glow of the tube's lines, if the Glow knob is on and the renderer
   /// draws it.
-  RasterizerGlow? get linesGlow => _glow && rendererGlows ? tubeGlow : null;
+  VectorRasterizerGlow? get linesGlow =>
+      _glow && rendererGlows ? tubeGlow : null;
 
   /// The Sound knob's value: whether the game plays its sounds.
   ///
@@ -414,7 +416,7 @@ abstract class TubeHost({
 
   /// Gives [drawing], made by [shapeComponent], [glow], if the renderer
   /// draws glows. If the glow changed, this imports the shape again.
-  void glowShape(PathComponent drawing, RasterizerGlow? glow) {}
+  void glowShape(PathComponent drawing, VectorRasterizerGlow? glow) {}
 
   /// Gives [drawing], made by [shapeComponent], the view's stroke width
   /// times [widths]. If the width changed, this imports the shape again.
@@ -431,12 +433,12 @@ abstract class TubeHost({
   /// By default, the component draws a path of the quads. Its contours stay
   /// open, because the fill closes them anyway. Flame's `PathComponent` would
   /// compute a polygon for each closed contour, such as those of
-  /// [RasterizerPolygons.path], and the game doesn't use those polygons.
+  /// [VectorRasterizerPolygons.path], and the game doesn't use those polygons.
   PositionComponent quadsComponent(
-    RasterizerPolygons quads,
+    VectorRasterizerPolygons quads,
     Color color, {
     int? priority,
-    RasterizerGlow? glow,
+    VectorRasterizerGlow? glow,
   }) {
     final path = Path();
     final points = quads.vertices;
@@ -456,7 +458,7 @@ abstract class TubeHost({
   }
 
   /// Returns the most device pixels that [quads]' longer side spans.
-  double maxSizeOf(RasterizerPolygons quads) =>
+  double maxSizeOf(VectorRasterizerPolygons quads) =>
       math.max(quads.bounds.width, quads.bounds.height) / view.devicePixel;
 
   @override
@@ -789,7 +791,7 @@ abstract class TubeHost({
   }
 }
 
-/// A [TubeHost] whose paths and quads flame_rasterizer draws, with the
+/// A [TubeHost] whose paths and quads flame_vector_rasterizer draws, with the
 /// renderer that the Renderer knob picks.
 mixin RasterizerTubeHost on TubeHost, ExampleRasterizer<ExampleWorld> {
   /// Whether the Renderer knob picked the mesh renderer, which draws the
@@ -798,7 +800,7 @@ mixin RasterizerTubeHost on TubeHost, ExampleRasterizer<ExampleWorld> {
   bool get rendererGlows => renderer == SvgRenderer.rasterizer;
 
   @override
-  void glowShape(PathComponent drawing, RasterizerGlow? glow) {
+  void glowShape(PathComponent drawing, VectorRasterizerGlow? glow) {
     (drawing as RasterizerPathComponent).glow = glow;
   }
 
@@ -806,10 +808,10 @@ mixin RasterizerTubeHost on TubeHost, ExampleRasterizer<ExampleWorld> {
   /// than their union. Where glows overlap, they add up.
   @override
   PositionComponent quadsComponent(
-    RasterizerPolygons quads,
+    VectorRasterizerPolygons quads,
     Color color, {
     int? priority,
-    RasterizerGlow? glow,
+    VectorRasterizerGlow? glow,
   }) => RasterizerPolygonsComponent(
     polygons: quads,
     paint: Paint()..color = color,

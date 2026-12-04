@@ -4,11 +4,11 @@ import 'dart:ui' show Color;
 import 'package:flame/collisions.dart';
 import 'package:flame/components.dart';
 import 'package:flame/effects.dart';
-import 'package:flame_rasterizer/flame_rasterizer.dart';
 import 'package:flame_rasterizer_example/commons/example_colors.dart';
 import 'package:flame_rasterizer_example/commons/svg_renderers.dart';
 import 'package:flame_rasterizer_example/stories/games/svg_shooter/components/explosion_component.dart';
 import 'package:flame_rasterizer_example/stories/games/svg_shooter/svg_shooter_example.dart';
+import 'package:flame_vector_rasterizer/flame_vector_rasterizer.dart';
 
 /// A kind of enemy: its SVG, whether to turn it by 180° so that it faces
 /// down, and whether it swings.

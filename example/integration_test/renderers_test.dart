@@ -4,15 +4,15 @@
 //
 // Each game must load, draw and name its renderer in the status bar: the GPU
 // renderer it's for wherever that's supported, else the canvas one. With
-// flame_rasterizer, the ring and the master, faded or not, must draw in one
-// run: a batch of entries, each an SVG placed in the frame, that the renderer
-// draws together. A new SVG, SVG number or fade replaces the game's
+// flame_vector_rasterizer, the ring and the master, faded or not, must draw in
+// one run: a batch of entries, each an SVG placed in the frame, that the
+// renderer draws together. A new SVG, SVG number or fade replaces the game's
 // components, but must keep the same game.
 import 'package:flame/game.dart';
-import 'package:flame_rasterizer/flame_rasterizer.dart';
 import 'package:flame_rasterizer_example/commons/material.dart';
 import 'package:flame_rasterizer_example/stories/svg/svg.dart';
 import 'package:flame_rasterizer_example/stories/svg/svg_renderers_example.dart';
+import 'package:flame_vector_rasterizer/flame_vector_rasterizer.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:integration_test/integration_test.dart';
 
@@ -29,7 +29,7 @@ const _switchingTimeout = Timeout(Duration(minutes: 8));
 void main() {
   final binding = IntegrationTestWidgetsFlutterBinding.ensureInitialized();
   binding.framePolicy = LiveTestWidgetsFlutterBindingFramePolicy.fullyLive;
-  RasterizerGpu.allowOpenGles = true;
+  VectorRasterizer.allowOpenGles = true;
 
   /// Runs [settings]' game for about half a second, and returns its status.
   Future<String> run(WidgetTester tester, SvgRenderersSettings settings) async {
@@ -87,8 +87,8 @@ void main() {
     cacheSize: SvgCacheSize.standard,
   );
 
-  /// Expects [status] to name [renderer], and with flame_rasterizer, one run
-  /// of the ring's [count] SVGs and the master.
+  /// Expects [status] to name [renderer], and with flame_vector_rasterizer, one
+  /// run of the ring's [count] SVGs and the master.
   void expectRenderer(String status, SvgRenderer renderer, {int count = 100}) {
     expect(status, startsWith(rendererStatus(renderer)));
     if (renderer != SvgRenderer.flameSvg) {

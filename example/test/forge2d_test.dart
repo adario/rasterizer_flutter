@@ -4,7 +4,6 @@ import 'dart:math' as math;
 import 'package:flame/components.dart' show PositionComponent, TextComponent;
 import 'package:flame/game.dart';
 import 'package:flame_forge2d/flame_forge2d.dart' as forge2d;
-import 'package:flame_rasterizer/flame_rasterizer.dart';
 import 'package:flame_rasterizer_example/commons/example_colors.dart';
 import 'package:flame_rasterizer_example/commons/forge2d.dart';
 import 'package:flame_rasterizer_example/commons/game_story.dart';
@@ -12,6 +11,7 @@ import 'package:flame_rasterizer_example/commons/material.dart';
 import 'package:flame_rasterizer_example/commons/svg_renderers.dart';
 import 'package:flame_rasterizer_example/commons/vector_text_component.dart';
 import 'package:flame_rasterizer_example/stories/forge2d/revolute_joint_svgs_example.dart';
+import 'package:flame_vector_rasterizer/flame_vector_rasterizer.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'pump_while_loading.dart';
@@ -90,8 +90,8 @@ void main() {
     }
   });
 
-  // Tests run without Impeller, so flame_rasterizer draws with
-  // rasterizer_gpu's canvas renderer.
+  // Tests run without Impeller, so flame_vector_rasterizer draws with
+  // vector_rasterizer's canvas renderer.
   testWidgets('a tap drops 15 bodies, all drawn in one run, Pieces too', (
     tester,
   ) async {

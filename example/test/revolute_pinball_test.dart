@@ -69,8 +69,8 @@ int bodiesOf(RevolutePinballExample game) =>
     game.svgBodies.length + game.balls.length;
 
 void main() {
-  // Tests run without Impeller, so flame_rasterizer draws with
-  // rasterizer_gpu's canvas renderer. flame_svg shares its loads between
+  // Tests run without Impeller, so flame_vector_rasterizer draws with
+  // vector_rasterizer's canvas renderer. flame_svg shares its loads between
   // tests, so only the first test runs with it.
   for (final renderer in [
     SvgRenderer.flameSvg,

@@ -3,15 +3,15 @@
 //   flutter test integration_test/multiple_shapes_test.dart -d <device>
 //
 // Each game must load, draw and name its renderer in the status bar. With
-// flame_rasterizer, all its shapes, SVGs and paths alike, must stay in one
-// run while some are tinted. A run is a batch of entries, each an SVG or a
+// flame_vector_rasterizer, all its shapes, SVGs and paths alike, must stay in
+// one run while some are tinted. A run is a batch of entries, each an SVG or a
 // path placed in the frame, that the renderer draws together.
 import 'package:flame/game.dart';
-import 'package:flame_rasterizer/flame_rasterizer.dart';
 import 'package:flame_rasterizer_example/commons/material.dart';
 import 'package:flame_rasterizer_example/commons/svg_renderers.dart';
 import 'package:flame_rasterizer_example/stories/collision_detection/collision_detection.dart';
 import 'package:flame_rasterizer_example/stories/collision_detection/multiple_shapes_example.dart';
+import 'package:flame_vector_rasterizer/flame_vector_rasterizer.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:integration_test/integration_test.dart';
 
@@ -22,7 +22,7 @@ const _timeout = Timeout(Duration(minutes: 1));
 void main() {
   final binding = IntegrationTestWidgetsFlutterBinding.ensureInitialized();
   binding.framePolicy = LiveTestWidgetsFlutterBindingFramePolicy.fullyLive;
-  RasterizerGpu.allowOpenGles = true;
+  VectorRasterizer.allowOpenGles = true;
 
   for (final shapes in Shapes.values) {
     for (final renderer in SvgRenderer.values) {
@@ -50,8 +50,8 @@ void main() {
         // Of about two seconds of collisions, the frames drawn while some
         // shapes were tinted.
         var tintedFrames = 0;
-        // With flame_rasterizer, the frames that its renderer drew, whose runs
-        // and entries the loop checks.
+        // With flame_vector_rasterizer, the frames that its renderer drew,
+        // whose runs and entries the loop checks.
         var drawnFrames = 0;
         for (var i = 0; i < 120; i++) {
           await tester.runAsync(

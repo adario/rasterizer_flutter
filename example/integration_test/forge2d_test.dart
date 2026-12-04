@@ -3,15 +3,15 @@
 //
 // Each game must load Box2D, drop 45 bodies, 15 at each of three places, and
 // keep them inside its walls. With Pieces on, it must name its renderer in
-// the status bar. With flame_rasterizer, all its bodies must draw in one run:
-// a batch of entries, each an SVG or a path placed in the frame, that the
+// the status bar. With flame_vector_rasterizer, all its bodies must draw in one
+// run: a batch of entries, each an SVG or a path placed in the frame, that the
 // renderer draws together.
 import 'package:flame/game.dart';
-import 'package:flame_rasterizer/flame_rasterizer.dart';
 import 'package:flame_rasterizer_example/commons/material.dart';
 import 'package:flame_rasterizer_example/commons/svg_renderers.dart';
 import 'package:flame_rasterizer_example/stories/forge2d/forge2d.dart';
 import 'package:flame_rasterizer_example/stories/forge2d/revolute_joint_svgs_example.dart';
+import 'package:flame_vector_rasterizer/flame_vector_rasterizer.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:integration_test/integration_test.dart';
 
@@ -22,7 +22,7 @@ const _timeout = Timeout(Duration(minutes: 1));
 void main() {
   final binding = IntegrationTestWidgetsFlutterBinding.ensureInitialized();
   binding.framePolicy = LiveTestWidgetsFlutterBindingFramePolicy.fullyLive;
-  RasterizerGpu.allowOpenGles = true;
+  VectorRasterizer.allowOpenGles = true;
 
   /// Pumps [frames] live frames, about 16 ms apart.
   Future<void> wait(WidgetTester tester, int frames) async {

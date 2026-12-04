@@ -3,13 +3,13 @@ import 'dart:math' as math;
 import 'package:flame/collisions.dart';
 import 'package:flame/components.dart';
 import 'package:flame/effects.dart';
-import 'package:flame_rasterizer/flame_rasterizer.dart';
 import 'package:flame_rasterizer_example/commons/material.dart' show Colors;
 import 'package:flame_rasterizer_example/commons/svg_renderers.dart';
 import 'package:flame_rasterizer_example/stories/games/svg_shooter/components/enemy_component.dart';
 import 'package:flame_rasterizer_example/stories/games/svg_shooter/components/explosion_component.dart';
 import 'package:flame_rasterizer_example/stories/games/svg_shooter/components/missile_component.dart';
 import 'package:flame_rasterizer_example/stories/games/svg_shooter/svg_shooter_example.dart';
+import 'package:flame_vector_rasterizer/flame_vector_rasterizer.dart';
 
 /// The state that the player in a game with another renderer resumes from.
 ///

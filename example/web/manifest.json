@@ -5,7 +5,7 @@
     "display": "standalone",
     "background_color": "#0175C2",
     "theme_color": "#0175C2",
-    "description": "flame_rasterizer's example: its SVGs against flame_svg's, in a Widgetbook.",
+    "description": "flame_vector_rasterizer's example: its SVGs against flame_svg's, in a Widgetbook.",
     "orientation": "portrait-primary",
     "prefer_related_applications": false,
     "icons": [

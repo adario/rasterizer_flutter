@@ -1,7 +1,7 @@
 """Synthesizes Tube Shooter's and Revolute Pinball's sounds as short mono
 16-bit WAVs, 22050 Hz, one per sound in lib/stories/games/tube_shooter/sounds.dart
 and lib/stories/games/revolute_pinball/revolute_pinball_example.dart. The noise is seeded, so the
-files come out the same each run. From flame_rasterizer/example:
+files come out the same each run. From example/:
   python3 -I tool/make_sounds.py assets/audio
 """
 

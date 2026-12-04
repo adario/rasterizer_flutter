@@ -3,7 +3,7 @@
 String baseLink(String path) {
   const basePath =
       'https://github.com/adario/rasterizer_flutter/blob/main/'
-      'flame_rasterizer/example/lib/stories/';
+      'example/lib/stories/';
 
   return '$basePath$path';
 }

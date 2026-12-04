@@ -3,9 +3,9 @@ import 'dart:ui';
 import 'package:flame/components.dart';
 import 'package:flame/effects.dart';
 import 'package:flame/game.dart';
-import 'package:flame_rasterizer/flame_rasterizer.dart';
 import 'package:flame_rasterizer_example/commons/example_game.dart';
 import 'package:flame_rasterizer_example/commons/vector_font.dart';
+import 'package:flame_vector_rasterizer/flame_vector_rasterizer.dart';
 
 /// A game that creates path components for its renderer, which
 /// [VectorTextComponent] uses.
@@ -19,7 +19,7 @@ mixin PathComponents<W extends World> on FlameGame<W> {
     Anchor? anchor,
     double? maxSize,
     int? priority,
-    RasterizerGlow? glow,
+    VectorRasterizerGlow? glow,
   });
 }
 
@@ -33,7 +33,7 @@ mixin RasterizerPathComponents<W extends World> on PathComponents<W> {
     Anchor? anchor,
     double? maxSize,
     int? priority,
-    RasterizerGlow? glow,
+    VectorRasterizerGlow? glow,
   }) => RasterizerPathComponent(
     path: path,
     paint: paint,
@@ -58,7 +58,7 @@ mixin FlamePathComponents<W extends World> on PathComponents<W> {
     Anchor? anchor,
     double? maxSize,
     int? priority,
-    RasterizerGlow? glow,
+    VectorRasterizerGlow? glow,
   }) => _FlamePathComponent(
     path: path,
     paint: paint,

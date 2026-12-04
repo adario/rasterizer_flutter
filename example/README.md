@@ -1,6 +1,7 @@
 # flame_rasterizer_example
 
-[flame_rasterizer](..)'s example app. It shows flame_rasterizer's SVGs next to flame_svg's, in a
+[flame_vector_rasterizer](https://github.com/adario/flame/tree/feat/flame-rasterizer/packages/flame_vector_rasterizer)'s
+example app. It shows flame_vector_rasterizer's SVGs next to flame_svg's, in a
 [Widgetbook](https://pub.dev/packages/widgetbook) laid out as Flame's own examples are. Run it with
 `flutter run -d <macos | chrome | iPhone/Android ID | Simulator/emulator ID | linux | windows>`. On an iPhone, pick your development
 team in Xcode first (Runner ▸ Signing & Capabilities), as the project has none.
@@ -8,15 +9,17 @@ team in Xcode first (Runner ▸ Signing & Capabilities), as the project has none
 On Linux, the app's sounds go through flame_audio's audioplayers_linux, which builds against GStreamer. On Debian or
 Ubuntu, install its headers first: `sudo apt install libgstreamer1.0-dev libgstreamer-plugins-base1.0-dev`. Playing the
 sounds also needs `gstreamer1.0-plugins-base` and `gstreamer1.0-plugins-good`, for its WAV parser, which most desktops
-already have. The repository's Linux container (`tool/linux/`) installs all four.
+already have. The archived Linux container (`archived/tool/linux/`) installs all four.
 
 On Windows, building needs Visual Studio's "Desktop development with C++" workload, and Developer Mode on, for the
 symlinks Flutter makes to the app's plugins: see Flutter's
 [Windows setup](https://docs.flutter.dev/platform-integration/windows/setup).
 
 The example runs on Flame's main branch: flame 2.0.0-dev, flame_audio 2.13.0-dev, flame_svg 3.0.0-dev and
-flame_forge2d 0.21.0-dev, through the workspace's dependency overrides (the root `pubspec.yaml`), as Flame's examples
-do. On web, flame_rasterizer draws with the canvas renderer.
+flame_forge2d 0.21.0-dev, through the dependency overrides in its `pubspec.yaml`, as Flame's examples do. It gets
+flame_vector_rasterizer from the branch of [Flame PR #4289](https://github.com/flame-engine/flame/pull/4289), and
+[vector_rasterizer](https://pub.dev/packages/vector_rasterizer) from pub.dev. On web, flame_vector_rasterizer draws with
+the canvas renderer.
 
 ## Games on their own
 
@@ -94,11 +97,11 @@ One SVG rotates in the centre, inside a ring of more. Each SVG in the ring is sm
 rotating a little later. Its knobs, in Widgetbook's panel, pick:
 
 - **Renderer**, one of:
-  - GPU (mesh): flame_rasterizer with rasterizer_gpu's mesh renderer, its default, which imports each SVG once into
-    triangles;
-  - GPU (atlas): flame_rasterizer with rasterizer_gpu's atlas renderer, which rasterizes the SVGs into an atlas each
-    frame;
-  - Canvas: flame_rasterizer with the canvas renderer everywhere (`RasterizerGpu.forceCanvas`);
+  - GPU (mesh): flame_vector_rasterizer with vector_rasterizer's mesh renderer, its default, which imports each SVG once
+    into triangles;
+  - GPU (atlas): flame_vector_rasterizer with vector_rasterizer's atlas renderer, which rasterizes the SVGs into an
+    atlas each frame;
+  - Canvas: flame_vector_rasterizer with the canvas renderer everywhere (`VectorRasterizer.forceCanvas`);
   - Flame SVG: flame_svg. In Tube Shooter, which draws no SVGs, this entry shows as Flame, as Flame's own components
     draw there.
 
@@ -112,7 +115,7 @@ rotating a little later. Its knobs, in Widgetbook's panel, pick:
 - **Svg**: one of the 22 SVGs in `assets/svgs/`, loaded into the running game.
 - **SVG Number**: the number of SVGs in the ring, from 10 to 500, 100 by default.
 - **Fade SVGs**: off by default. Each SVG in the ring is fainter than the one before, through its paint's opacity.
-  flame_rasterizer still draws them all in one run.
+  flame_vector_rasterizer still draws them all in one run.
 - **Zoom**: the running game keeps its SVG and its times.
 - **Speed**: the rotation's speed. At 1, a turn takes 2 s.
 - **Cache mode** and **Cache size**: flame_svg's `fixedRatio` and `cacheSize`. The SVG loads again with them.
@@ -124,34 +127,34 @@ The FPS is at the game's top left. The status bar under the game shows:
 
 - the renderer;
 - the frame times, in ms: render, build and raster, each the mean and the 90th percentile of the last 60 frames.
-  Render is the components' own time, without flame_rasterizer's frame;
-- the renderer's own numbers. For flame_rasterizer, its runs and entries, and with a GPU renderer, the mesh renderer's
-  run targets or the atlas renderer's pages, their size, and the frame's CPU, upload and encode times. For flame_svg,
-  its cache use.
+  Render is the components' own time, without flame_vector_rasterizer's frame;
+- the renderer's own numbers. For flame_vector_rasterizer, its runs and entries, and with a GPU renderer, the mesh
+  renderer's run targets or the atlas renderer's pages, their size, and the frame's CPU, upload and encode times. For
+  flame_svg, its cache use.
 
 Things to look at:
 
 - the times and the FPS as the SVG number grows, for each renderer;
-- Fade SVGs, which costs flame_rasterizer nothing more, and makes flame_svg blend its cached images through a
+- Fade SVGs, which costs flame_vector_rasterizer nothing more, and makes flame_svg blend its cached images through a
   translucent paint;
-- Zoom. flame_rasterizer stays sharp, as it draws at the device's resolution under the camera. In integral cache mode,
-  flame_svg rasterizes new images, and its cache use grows. In fixed mode, it scales the images it cached, which blur
-  as it zooms in;
+- Zoom. flame_vector_rasterizer stays sharp, as it draws at the device's resolution under the camera. In integral cache
+  mode, flame_svg rasterizes new images, and its cache use grows. In fixed mode, it scales the images it cached, which
+  blur as it zooms in;
 - Speed at 0: the renderers' cost without motion. All of them still draw every frame: flame_svg its cached images, and
-  flame_rasterizer the SVGs, with each of its renderers;
+  flame_vector_rasterizer the SVGs, with each of its renderers;
 - setup_merge and recycle_merge: setup and recycle with most or all of their strokes in one colour, to show how each
   renderer merges strokes where they meet;
 - the tiger, the heaviest SVG. With GPU (atlas), its build time is the core's work and the atlas upload, every frame.
   With GPU (mesh), it's imported once, and a frame costs the CPU what a light SVG's does, but its tens of thousands of
   triangles cost the GPU at every zoom;
-- alien, invader_1, invader_2, recycle, recycle_merge, setup and setup_merge, which use clip paths. flame_rasterizer
-  doesn't support clip paths, so it draws these SVGs unclipped.
+- alien, invader_1, invader_2, recycle, recycle_merge, setup and setup_merge, which use clip paths.
+  flame_vector_rasterizer doesn't support clip paths, so it draws these SVGs unclipped.
 
 ## Svg ▸ Collidable Svgs
 
 After flame_path_shapes' `CollidableSvgPathsExample`. SVGs picked at random move and spin in an arena the size of the
-game at a zoom of 1. Their hitboxes are flame_rasterizer's `SvgHitbox`es, in the shape of their paths, whatever draws
-them. Two SVGs that collide swap their velocities, and one that hits a wall bounces off it.
+game at a zoom of 1. Their hitboxes are flame_vector_rasterizer's `SvgHitbox`es, in the shape of their paths, whatever
+draws them. Two SVGs that collide swap their velocities, and one that hits a wall bounces off it.
 
 Flame checks collisions once a frame, after the moves. So on a long frame, a small, fast SVG can cross a wall without
 touching it. An SVG whose centre went past a wall comes back to it, moving away from it.
@@ -179,9 +182,9 @@ Its knobs pick:
 - **Renderer**: as above.
 - **Shapes**: Paths, the default, or SVGs, drawn as they are. A path shape is its SVG's outline (`SvgOutline.path`) as
   one path, with two paint layers: a fill in a colour of its own at an alpha of 0.8, and a round stroke in a lighter
-  colour, 1/50 of the outline's longer side wide. flame_rasterizer draws paths with `RasterizerPathComponent`, and
-  Flame SVG with Flame's `PathComponent`. The shapes of one SVG share one path, sized by their components' scale, so
-  with flame_rasterizer they share one scene, tinted or not. New shapes make a new game, as a new renderer does.
+  colour, 1/50 of the outline's longer side wide. flame_vector_rasterizer draws paths with `RasterizerPathComponent`,
+  and Flame SVG with Flame's `PathComponent`. The shapes of one SVG share one path, sized by their components' scale, so
+  with flame_vector_rasterizer they share one scene, tinted or not. New shapes make a new game, as a new renderer does.
 - **Shape Number**: 2 to 50, 15 by default, not counting the snowman, in the running game. As in Collidable Svgs, new
   shapes come in where there's room, or the last ones go. The game then resizes all the shapes to the largest scale, up
   to 1, at which the rows hold that many. The snowman keeps the size it has in Flame's example.
@@ -192,10 +195,10 @@ The status bar adds the number of shapes, and of those colliding now.
 
 Things to look at:
 
-- the runs. flame_rasterizer draws one, however many shapes are tinted, SVGs or paths, as it folds a tint into each
-  SVG's or path's paints rather than drawing a layer per tint;
+- the runs. flame_vector_rasterizer draws one, however many shapes are tinted, SVGs or paths, as it folds a tint into
+  each SVG's or path's paints rather than drawing a layer per tint;
 - the raster time and the size of the targets or atlas, while shapes are tinted and while none are;
-- with Paths, Flame's `PathComponent`, which draws each path with the canvas, against flame_rasterizer's.
+- with Paths, Flame's `PathComponent`, which draws each path with the canvas, against flame_vector_rasterizer's.
 
 ## Forge2D ▸ Revolute Joint Svgs
 
@@ -222,8 +225,8 @@ Its knobs pick:
 The status bar adds the balls and SVGs dropped. As in flame_path_shapes, the number of bodies, the walls, ramps and
 wheel included, is at the top right.
 
-Things to look at: the runs. flame_rasterizer draws one, however many bodies fall. The SVG bodies have a higher priority
-than the balls, walls, ramps and wheel, which the canvas draws, so they draw above them, all in one run. In the
+Things to look at: the runs. flame_vector_rasterizer draws one, however many bodies fall. The SVG bodies have a higher
+priority than the balls, walls, ramps and wheel, which the canvas draws, so they draw above them, all in one run. In the
 component tree's order, the balls between them would end a run at nearly every SVG body, and with the mesh renderer,
 each run has a target of its own. Bodies don't overlap, so the game looks the same. A Forge2D game can do the same: give
 its vector bodies a priority above its canvas-drawn ones. Pieces draws after all the bodies, which keeps the SVGs in one
@@ -233,7 +236,7 @@ The game destroys its Box2D world when it's removed, as Box2D has room for only 
 from its widget doesn't free its world.
 
 flame_forge2d's forge2d binds Box2D's C library. Its build hook compiles the library with the platform's C toolchain, as
-rasterizer_gpu's hook does its core. On web, forge2d loads Box2D's WebAssembly build, bundled as an asset.
+vector_rasterizer's hook does its core. On web, forge2d loads Box2D's WebAssembly build, bundled as an asset.
 
 ## Games ▸ Svg Shooter
 
@@ -258,7 +261,7 @@ Its knobs pick:
 - **Cache mode** and **Cache size**: as in Collidable Svgs.
 
 The health, the score and the number of components are at the bottom right. Things to look at: the runs.
-flame_rasterizer draws all the SVGs in one run, as the explosions draw above them all.
+flame_vector_rasterizer draws all the SVGs in one run, as the explosions draw above them all.
 
 ## Games ▸ Tube Shooter
 
@@ -293,7 +296,7 @@ Its knobs pick:
 
 The status bar shows the paths made a second, after the renderer's numbers. Things to look at:
 
-- the runs: one with flame_rasterizer;
+- the runs: one with flame_vector_rasterizer;
 - the paths made a second: one a frame during the zoom and the drop, while seeders climb, and while zappers pulse, and
   the frame times then;
 - the dots, the stars and the texts, which make no paths.
@@ -352,21 +355,21 @@ The integration tests, in `integration_test/`, run on a device, with
   knob picks the first active one, but keeps the Canvas of a link. Tube Shooter's Glow knob shows with the first
   active renderer.
 - `renderers_test.dart`: each renderer draws all 27 SVGs, every other one faded, with 100 in the ring, and
-  flame_rasterizer draws them in one run. Then the test changes the other knobs in place, and switches between
+  flame_vector_rasterizer draws them in one run. Then the test changes the other knobs in place, and switches between
   renderers.
 - `collidable_test.dart`: Collidable Svgs with each renderer, with 4 and 50 SVGs, for about two seconds.
-  flame_rasterizer draws them in one run, and they stay in the arena.
+  flame_vector_rasterizer draws them in one run, and they stay in the arena.
 - `multiple_shapes_test.dart`: Multiple Shapes with each renderer and both kinds of shapes, 15 of them, for about two
-  seconds. flame_rasterizer draws them in one run while some are tinted.
+  seconds. flame_vector_rasterizer draws them in one run while some are tinted.
 - `forge2d_test.dart`: Revolute Joint Svgs with each renderer. Three drops give 45 bodies, which stay inside the walls,
-  and flame_rasterizer draws all the bodies in one run, with Pieces on.
-- `svg_shooter_test.dart`: Svg Shooter with each renderer, firing for about two seconds. flame_rasterizer draws the SVGs
-  in one run, and the game scores.
+  and flame_vector_rasterizer draws all the bodies in one run, with Pieces on.
+- `svg_shooter_test.dart`: Svg Shooter with each renderer, firing for about two seconds. flame_vector_rasterizer draws
+  the SVGs in one run, and the game scores.
 - `tube_shooter_test.dart`: after a warm-up, Tube Shooter with the mesh renderer on three tubes: the octagon, closed,
   the horseshoe, open, and the star, concave. Each plays a round with its glow on and off: its zoom, two seconds of
-  fire round the rim without zappers, and its drop. flame_rasterizer draws the paths in one run, and the game makes the
-  tube's path again each frame of the zoom and the drop. Then, except on web, it plays a whole game with each GPU
-  renderer, with the glow on, and none of its frames may fall back to the canvas renderer.
+  fire round the rim without zappers, and its drop. flame_vector_rasterizer draws the paths in one run, and the game
+  makes the tube's path again each frame of the zoom and the drop. Then, except on web, it plays a whole game with each
+  GPU renderer, with the glow on, and none of its frames may fall back to the canvas renderer.
 - `app_icons_test.dart`, on macOS: captures the standalone games' app icons, for `tool/make_icons.py`, which runs it.
 
 Each test but `app_icons_test.dart` prints `RASTERIZER_EXAMPLE` lines with its results: each game's status, and for Svg
@@ -375,7 +378,7 @@ Shooter and Tube Shooter, the score. On web, these tests run with `flutter drive
 
 From a clean checkout, build the app once (`flutter build macos`, `flutter build ios`, `flutter build linux`,
 `flutter build windows`, or `flutter build apk --debug --target-platform android-arm64`) before `flutter test`.
-Otherwise `flutter test` checks the assets before rasterizer_gpu's build hook has written its shader bundle.
+Otherwise `flutter test` checks the assets before vector_rasterizer's build hook has written its shader bundle.
 
 ## Android
 
@@ -385,7 +388,7 @@ work. A debug or profile build made with the environment variable `IMPELLER_BACK
 where the backend it asks for can't start: Vulkan on some older GPUs, and any backend below API 29, where Flutter
 renders with Skia.
 
-On the emulator's Vulkan with its host GPU, the canvas renderer can't draw the heaviest frames (see rasterizer_gpu's
+On the emulator's Vulkan with its host GPU, the canvas renderer can't draw the heaviest frames (see vector_rasterizer's
 README). That Vulkan has other problems too:
 
 - With KosmicKrisp, the emulator's default where the Mac supports Metal 4, 100 tigers take seconds per frame and never
@@ -405,5 +408,4 @@ licence, with three exceptions (see `assets/README.md`):
 
 - Svg Shooter's `rocket_ship.svg`, `missile.svg` and `spaceship_game.svg` are CC0, from SVG Repo;
 - the wireframes are under their originals' terms;
-- `tiger.svg` is AGPL. It stays out of flame_rasterizer's pub.dev package (`assets/.pubignore`), so the example in that
-  package can't load it, and says so.
+- `tiger.svg` is AGPL.

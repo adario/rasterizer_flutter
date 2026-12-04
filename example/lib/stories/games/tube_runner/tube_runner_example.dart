@@ -1,7 +1,6 @@
 import 'dart:math' as math;
 
 import 'package:flame/components.dart';
-import 'package:flame_rasterizer/flame_rasterizer.dart';
 import 'package:flame_rasterizer_example/commons/example_game.dart';
 import 'package:flame_rasterizer_example/commons/svg_renderers.dart';
 import 'package:flame_rasterizer_example/commons/vector_text_component.dart';
@@ -9,6 +8,7 @@ import 'package:flame_rasterizer_example/stories/games/tube_runner/runner_mode.d
 import 'package:flame_rasterizer_example/stories/games/tube_shooter/level.dart';
 import 'package:flame_rasterizer_example/stories/games/tube_shooter/tube.dart';
 import 'package:flame_rasterizer_example/stories/games/tube_shooter/tube_host.dart';
+import 'package:flame_vector_rasterizer/flame_vector_rasterizer.dart';
 import 'package:flutter/foundation.dart';
 
 /// What the game resumes from when it switches to another renderer: its
@@ -105,7 +105,7 @@ abstract class TubeRunnerExample({
     seconds, its lane flashes in the enemy's colour and fades back; in the
     ship's lane, the enemy's colour adds to the ship's. The lane, a seeder's
     spike and the enemy glow as they flash: the mesh renderer draws the glow
-    with RasterizerGlow, and the other renderers draw wider, see-through
+    with VectorRasterizerGlow, and the other renderers draw wider, see-through
     copies of them instead. The enemy starts just beyond where the bending
     tube hides its lane, so that it comes into sight as the flash ends, or at
     the farthest ring across the tube if the lane shows that far.
@@ -208,8 +208,8 @@ abstract class TubeRunnerExample({
   void afterUpdate(double dt) => runner.afterUpdate(dt);
 }
 
-/// The example with flame_rasterizer: [RasterizerPathComponent]s draw its
-/// paths, with the renderer that the Renderer knob picks.
+/// The example with flame_vector_rasterizer: [RasterizerPathComponent]s draw
+/// its paths, with the renderer that the Renderer knob picks.
 class RasterizerTubeRunnerExample({
   required super.status,
   @override required final SvgRenderer renderer,
@@ -223,7 +223,7 @@ class RasterizerTubeRunnerExample({
         RasterizerPathComponents<ExampleWorld>,
         RasterizerTubeHost {
   this {
-    RasterizerGpu.forceCanvas = forceCanvas;
+    VectorRasterizer.forceCanvas = forceCanvas;
   }
 }
 

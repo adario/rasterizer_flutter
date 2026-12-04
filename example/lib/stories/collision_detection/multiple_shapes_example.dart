@@ -4,12 +4,12 @@ import 'dart:ui' as ui;
 import 'package:flame/collisions.dart';
 import 'package:flame/components.dart';
 import 'package:flame/events.dart';
-import 'package:flame_rasterizer/flame_rasterizer.dart';
 import 'package:flame_rasterizer_example/commons/example_game.dart';
 import 'package:flame_rasterizer_example/commons/outline_paints.dart';
 import 'package:flame_rasterizer_example/commons/svg_renderers.dart';
 import 'package:flame_rasterizer_example/stories/svg/collidable_svgs_example.dart'
     show CollidableArena;
+import 'package:flame_vector_rasterizer/flame_vector_rasterizer.dart';
 import 'package:flutter/widgets.dart';
 
 part 'multiple_shapes_snapshot.dart';
@@ -33,8 +33,8 @@ enum Shapes(final String label) {
   /// SVGs' outlines, each as one path, filled and stroked in a color of its
   /// own.
   ///
-  /// A [RasterizerPathComponent] draws each one with flame_rasterizer, and
-  /// Flame's [PathComponent] draws it with Flame SVG.
+  /// A [RasterizerPathComponent] draws each one with flame_vector_rasterizer,
+  /// and Flame's [PathComponent] draws it with Flame SVG.
   paths('Paths'),
 }
 
@@ -89,7 +89,7 @@ abstract class MultipleShapesExample({
     move, spin and wrap around the arena's walls. Drag a shape to throw it.
 
     Their hitboxes follow the contours of the SVGs' paths: they're
-    flame_rasterizer's SvgHitbox, whatever draws the shapes. While a shape
+    flame_vector_rasterizer's SvgHitbox, whatever draws the shapes. While a shape
     collides with another, it's tinted green, and purple on the walls. The
     snowman's circles, many hitboxes in one component, turn their own colors.
 
@@ -301,9 +301,9 @@ abstract class MultipleShapesExample({
   /// Creates [OutlinePaints] for the path of the [k]th outline, in the
   /// outline's color.
   ///
-  /// All the shapes of an outline get equal paints, so with flame_rasterizer
-  /// they share one import. Each shape still gets its own paint objects, so
-  /// that each one is tinted separately.
+  /// All the shapes of an outline get equal paints, so with
+  /// flame_vector_rasterizer they share one import. Each shape still gets its
+  /// own paint objects, so that each one is tinted separately.
   List<ui.Paint> _pathPaints(int k) => OutlinePaints.of(
     OutlinePaints.colors[k % OutlinePaints.colors.length],
     _outlines[k].rect.longestSide,
@@ -534,8 +534,8 @@ abstract class TintedShape(
 
 /// An SVG, tinted with Flame's `tint`.
 ///
-/// With flame_rasterizer, [RasterizerSvgComponent] makes the tint's filter,
-/// so that tinted SVGs share a run.
+/// With flame_vector_rasterizer, [RasterizerSvgComponent] makes the tint's
+/// filter, so that tinted SVGs share a run.
 class TintedSvg(
   final ExampleSvg svg, {
   required super.position,
@@ -572,9 +572,9 @@ class TintedSvg(
 ///
 /// A [RasterizerPathComponent] applies its `paint` over its paint layers, as a
 /// [RasterizerSvgComponent] does. So it's tinted with Flame's `tint`, and
-/// flame_rasterizer makes the tint's filter, so that tinted paths share a run.
-/// Flame's own [PathComponent] doesn't apply its `paint` when it has paint
-/// layers, so each of its layers gets a filter like `tint`'s instead.
+/// flame_vector_rasterizer makes the tint's filter, so that tinted paths share
+/// a run. Flame's own [PathComponent] doesn't apply its `paint` when it has
+/// paint layers, so each of its layers gets a filter like `tint`'s instead.
 class TintedPath(
   super.outline,
   @override final PathComponent image, {
@@ -698,7 +698,7 @@ class SnowmanPart({
   }
 }
 
-/// The example with flame_rasterizer: [RasterizerSvgComponent]s draw its
+/// The example with flame_vector_rasterizer: [RasterizerSvgComponent]s draw its
 /// SVGs, and [RasterizerPathComponent]s its paths, with the renderer that the
 /// Renderer knob picks.
 class RasterizerMultipleShapesExample({
@@ -711,7 +711,7 @@ class RasterizerMultipleShapesExample({
 }) extends MultipleShapesExample
     with HasRasterizer, ExampleRasterizer, RasterizerSvgs {
   this {
-    RasterizerGpu.forceCanvas = forceCanvas;
+    VectorRasterizer.forceCanvas = forceCanvas;
   }
 
   @override

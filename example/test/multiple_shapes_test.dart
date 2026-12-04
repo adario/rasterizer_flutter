@@ -6,12 +6,12 @@ import 'dart:ui' as ui;
 
 import 'package:flame/components.dart';
 import 'package:flame/game.dart';
-import 'package:flame_rasterizer/flame_rasterizer.dart';
 import 'package:flame_rasterizer_example/commons/game_story.dart';
 import 'package:flame_rasterizer_example/commons/material.dart';
 import 'package:flame_rasterizer_example/commons/svg_renderers.dart';
 import 'package:flame_rasterizer_example/stories/collision_detection/collision_detection.dart';
 import 'package:flame_rasterizer_example/stories/collision_detection/multiple_shapes_example.dart';
+import 'package:flame_vector_rasterizer/flame_vector_rasterizer.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'pump_while_loading.dart';
@@ -78,8 +78,8 @@ RasterizerPathComponent pathOf(TintedShape shape) =>
     shape.children.whereType<RasterizerPathComponent>().single;
 
 void main() {
-  // Tests run without Impeller, so flame_rasterizer draws with
-  // rasterizer_gpu's canvas renderer. Only one test loads SVGs with
+  // Tests run without Impeller, so flame_vector_rasterizer draws with
+  // vector_rasterizer's canvas renderer. Only one test loads SVGs with
   // flame_svg: vector_graphics shares its loads between tests, and one
   // test's fake time doesn't run another test's loads. Paths only read the
   // SVGs' files, so they load nothing with flame_svg.
@@ -205,7 +205,7 @@ void main() {
         await tester.pump(const Duration(milliseconds: 16));
       }
 
-      RasterizerFrame frame() =>
+      VectorRasterizerFrame frame() =>
           (game as RasterizerMultipleShapesExample).rasterizerFrame!;
       // A tint folds into the shape's entry in the frame, for SVGs and paths
       // alike. So the three shapes still draw in one run, and the paths keep

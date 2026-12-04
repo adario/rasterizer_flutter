@@ -3,7 +3,7 @@ build mode, with `flutter build`, and opens the folder with the built app once
 it's done. On Android, iOS and macOS the game gets its own app id, name and
 icon, so that it installs beside the example, and its file is named after it,
 such as TubeRunner.app or TubeRunner-release.apk. tool/make_icons.py makes the
-icons. From flame_rasterizer/example:
+icons. From example/:
 
   python3 -I tool/build_standalone.py tube_shooter android release
 

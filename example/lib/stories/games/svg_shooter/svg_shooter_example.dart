@@ -4,7 +4,6 @@ import 'dart:ui';
 import 'package:flame/components.dart';
 import 'package:flame/events.dart';
 import 'package:flame/particles.dart';
-import 'package:flame_rasterizer/flame_rasterizer.dart';
 import 'package:flame_rasterizer_example/commons/example_game.dart';
 import 'package:flame_rasterizer_example/commons/svg_renderers.dart';
 import 'package:flame_rasterizer_example/stories/games/svg_shooter/components/bottom_right_text.dart';
@@ -14,6 +13,7 @@ import 'package:flame_rasterizer_example/stories/games/svg_shooter/components/ga
 import 'package:flame_rasterizer_example/stories/games/svg_shooter/components/missile_component.dart';
 import 'package:flame_rasterizer_example/stories/games/svg_shooter/components/player_component.dart';
 import 'package:flame_rasterizer_example/stories/games/svg_shooter/components/star_background_creator.dart';
+import 'package:flame_vector_rasterizer/flame_vector_rasterizer.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart' show KeyEventResult;
@@ -401,7 +401,7 @@ abstract class SvgShooterExample({
   }
 }
 
-/// The example with flame_rasterizer: [RasterizerSvgComponent]s draw its
+/// The example with flame_vector_rasterizer: [RasterizerSvgComponent]s draw its
 /// SVGs, with the renderer that the Renderer knob picks.
 class RasterizerSvgShooterExample({
   required super.status,
@@ -411,7 +411,7 @@ class RasterizerSvgShooterExample({
 }) extends SvgShooterExample
     with HasRasterizer, ExampleRasterizer, RasterizerSvgs {
   this {
-    RasterizerGpu.forceCanvas = forceCanvas;
+    VectorRasterizer.forceCanvas = forceCanvas;
   }
 }
 

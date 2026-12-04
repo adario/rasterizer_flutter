@@ -6,8 +6,8 @@ import 'package:flame_rasterizer_example/stories/games/games.dart';
 import 'package:flame_rasterizer_example/stories/svg/svg.dart';
 import 'package:widgetbook/widgetbook.dart';
 
-/// Runs flame_rasterizer's examples in a Widgetbook, as Flame does with its
-/// own.
+/// Runs flame_vector_rasterizer's examples in a Widgetbook, as Flame does with
+/// its own.
 void main() {
   runApp(const FlameRasterizerExamples());
 }
@@ -31,7 +31,7 @@ class const FlameRasterizerExamples({
           fit: BoxFit.scaleDown,
           alignment: Alignment.centerLeft,
           child: Text(
-            'flame_rasterizer Examples',
+            'flame_vector_rasterizer Examples',
             style: TextStyle(fontSize: 20, fontWeight: FontWeight.w600),
           ),
         ),

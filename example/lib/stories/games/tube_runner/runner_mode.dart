@@ -3,7 +3,6 @@ import 'dart:math' as math;
 import 'dart:ui';
 
 import 'package:flame/components.dart';
-import 'package:flame_rasterizer/flame_rasterizer.dart';
 import 'package:flame_rasterizer_example/stories/games/tube_runner/components/flight_stars_component.dart';
 import 'package:flame_rasterizer_example/stories/games/tube_runner/components/runner_climber_component.dart';
 import 'package:flame_rasterizer_example/stories/games/tube_runner/components/runner_edge_walker_component.dart';
@@ -24,6 +23,7 @@ import 'package:flame_rasterizer_example/stories/games/tube_shooter/shooter_mode
 import 'package:flame_rasterizer_example/stories/games/tube_shooter/sounds.dart';
 import 'package:flame_rasterizer_example/stories/games/tube_shooter/tube.dart';
 import 'package:flame_rasterizer_example/stories/games/tube_shooter/tube_host.dart';
+import 'package:flame_vector_rasterizer/flame_vector_rasterizer.dart';
 import 'package:flutter/foundation.dart';
 
 /// The game's states, as in Tube Shooter.
@@ -374,12 +374,12 @@ class RunnerMode({
 
   /// Returns the glow of a coming enemy in its [color], reaching [widths]
   /// line widths with [strength], or null when [strength] is 0.
-  static RasterizerGlow? flashGlow(
+  static VectorRasterizerGlow? flashGlow(
     double widths,
     double strength,
     Color color,
   ) => strength > 0
-      ? RasterizerGlow.widths(widths, strength: strength, color: color)
+      ? VectorRasterizerGlow.widths(widths, strength: strength, color: color)
       : null;
 
   /// How many quads the tube's paths have.
@@ -1188,9 +1188,9 @@ class RunnerMode({
   /// empty.
   PositionComponent? _replaceQuads(
     PositionComponent? old,
-    RasterizerPolygons quads,
+    VectorRasterizerPolygons quads,
     Color color, {
-    RasterizerGlow? glow,
+    VectorRasterizerGlow? glow,
   }) {
     old?.removeFromParent();
     if (quads.bounds.isEmpty) {

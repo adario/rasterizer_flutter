@@ -10,11 +10,11 @@ import 'package:flame_rasterizer_example/stories/games/tube_shooter/tube_host.da
 /// While the ship arrives from a run, this draws neither, because the run
 /// draws them.
 ///
-/// flame_rasterizer treats a path as immutable, so whenever the view changes,
-/// this rebuilds both paths, each as a new component in the game's tube group.
-/// The view changes on every frame of the zoom and the drop, and when the
-/// window or the Zoom knob changes. The lane's path also changes when the ship
-/// moves to another lane.
+/// flame_vector_rasterizer treats a path as immutable, so whenever the view
+/// changes, this rebuilds both paths, each as a new component in the game's
+/// tube group. The view changes on every frame of the zoom and the drop, and
+/// when the window or the Zoom knob changes. The lane's path also changes when
+/// the ship moves to another lane.
 ///
 /// Its priority makes it update after the components that move, so that it
 /// draws the view they moved in.

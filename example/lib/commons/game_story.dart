@@ -117,8 +117,8 @@ class _GameStoryState<G extends StoryGame, S extends Object>()
                 game: _game,
                 focusNode: _focusNode,
                 // Shows until the game has loaded, which for
-                // flame_rasterizer's games includes loading their renderer
-                // (ExampleRasterizer.onLoad).
+                // flame_vector_rasterizer's games includes loading their
+                // renderer (ExampleRasterizer.onLoad).
                 loadingBuilder: (_) =>
                     const Center(child: CircularProgressIndicator()),
               ),

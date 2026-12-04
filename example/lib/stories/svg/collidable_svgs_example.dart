@@ -3,9 +3,9 @@ import 'dart:math' as math;
 import 'package:flame/collisions.dart';
 import 'package:flame/components.dart';
 import 'package:flame/effects.dart';
-import 'package:flame_rasterizer/flame_rasterizer.dart';
 import 'package:flame_rasterizer_example/commons/example_game.dart';
 import 'package:flame_rasterizer_example/commons/svg_renderers.dart';
+import 'package:flame_vector_rasterizer/flame_vector_rasterizer.dart';
 import 'package:flutter/widgets.dart';
 
 part 'collidable_svgs_snapshot.dart';
@@ -57,7 +57,7 @@ abstract class CollidableSvgsExample({
   static const description = '''
     SVGs picked at random move and spin, like the birds of Flame's animated
     collision example. Their hitboxes follow the contours of their paths:
-    they're flame_rasterizer's SvgHitbox, whatever draws the SVGs. Two SVGs
+    they're flame_vector_rasterizer's SvgHitbox, whatever draws the SVGs. Two SVGs
     that collide swap their velocities, and an SVG that hits a wall turns
     back.
 
@@ -417,7 +417,7 @@ class CollidableSvg(
   }
 }
 
-/// The example with flame_rasterizer: [RasterizerSvgComponent]s draw its
+/// The example with flame_vector_rasterizer: [RasterizerSvgComponent]s draw its
 /// SVGs, with the renderer that the Renderer knob picks.
 class RasterizerCollidableExample({
   required super.count,
@@ -428,7 +428,7 @@ class RasterizerCollidableExample({
 }) extends CollidableSvgsExample
     with HasRasterizer, ExampleRasterizer, RasterizerSvgs {
   this {
-    RasterizerGpu.forceCanvas = forceCanvas;
+    VectorRasterizer.forceCanvas = forceCanvas;
   }
 }
 

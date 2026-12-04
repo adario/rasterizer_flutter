@@ -16,7 +16,7 @@ public domain dedication: https://creativecommons.org/publicdomain/zero/1.0/. Th
 
 ## tiger.svg: separately licensed
 
-`tiger.svg` is the Ghostscript tiger, the same file as `rasterizer_gpu/example/assets/tiger/tiger.svg`: an SVG
+`tiger.svg` is the Ghostscript tiger, the same file as `archived/rasterizer_gpu/example/assets/tiger/tiger.svg`: an SVG
 conversion of Ghostscript's `examples/tiger.eps`. Its licence isn't this repository's. Wikimedia Commons lists the
 artwork as **AGPL-3.0-or-later**, as a Ghostscript example:
 https://commons.wikimedia.org/wiki/File:Ghostscript_Tiger.svg. The AGPL's text is at

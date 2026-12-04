@@ -3,9 +3,9 @@ import 'dart:ui' as ui;
 
 import 'package:flame/cache.dart';
 import 'package:flame/components.dart';
-import 'package:flame_rasterizer/flame_rasterizer.dart';
 import 'package:flame_rasterizer_example/commons/example_game.dart';
 import 'package:flame_svg/flame_svg.dart';
+import 'package:flame_vector_rasterizer/flame_vector_rasterizer.dart';
 import 'package:flutter/foundation.dart'
     show TargetPlatform, defaultTargetPlatform;
 
@@ -71,22 +71,23 @@ final randomSvgNames = [
 ///
 /// Each entry uses its [label] in links and its [text] on screen.
 enum SvgRenderer(final String label) {
-  /// flame_rasterizer with rasterizer_gpu's mesh renderer, which is
-  /// flame_rasterizer's default.
+  /// flame_vector_rasterizer with vector_rasterizer's mesh renderer, which is
+  /// flame_vector_rasterizer's default.
   ///
-  /// Where the mesh renderer isn't [supported], flame_rasterizer draws with
-  /// the canvas renderer, and the Renderer knob shows this entry inactive.
+  /// Where the mesh renderer isn't [supported], flame_vector_rasterizer draws
+  /// with the canvas renderer, and the Renderer knob shows this entry inactive.
   rasterizer('GPU (mesh)'),
 
-  /// flame_rasterizer with rasterizer_gpu's atlas renderer
-  /// (`RasterizerBackend.gpu`), which rasterizes the SVGs into an atlas each
-  /// frame.
+  /// flame_vector_rasterizer with vector_rasterizer's atlas renderer
+  /// (`VectorRasterizerBackend.gpu`), which rasterizes the SVGs into an atlas
+  /// each frame.
   ///
-  /// Where the atlas renderer isn't [supported], flame_rasterizer draws with
-  /// the canvas renderer, and the Renderer knob shows this entry inactive.
+  /// Where the atlas renderer isn't [supported], flame_vector_rasterizer draws
+  /// with the canvas renderer, and the Renderer knob shows this entry inactive.
   rasterizerAtlas('GPU (atlas)'),
 
-  /// flame_rasterizer with rasterizer_gpu's canvas renderer, everywhere.
+  /// flame_vector_rasterizer with vector_rasterizer's canvas renderer,
+  /// everywhere.
   rasterizerCanvas('Canvas'),
 
   /// flame_svg, which draws each SVG as images that it caches for each size
@@ -114,11 +115,12 @@ enum SvgRenderer(final String label) {
   String entryText({required bool svgs}) =>
       this == flameSvg && !svgs ? 'Flame' : text;
 
-  /// The GPU renderer that flame_rasterizer tries for this entry, as
+  /// The GPU renderer that flame_vector_rasterizer tries for this entry, as
   /// [HasRasterizer.rasterizerGpu]: the atlas renderer for [rasterizerAtlas],
   /// and the mesh renderer for the other entries.
-  RasterizerBackend get gpu =>
-      this == rasterizerAtlas ? RasterizerBackend.gpu : RasterizerBackend.mesh;
+  VectorRasterizerBackend get gpu => this == rasterizerAtlas
+      ? VectorRasterizerBackend.gpu
+      : VectorRasterizerBackend.mesh;
 
   /// What the Renderer knob and the status bar show for this entry.
   ///
@@ -136,7 +138,7 @@ enum SvgRenderer(final String label) {
   ///
   /// That's OpenGL ES when Impeller uses it, and otherwise Metal on Apple's
   /// platforms and Vulkan elsewhere.
-  static String _gpuApi() => RasterizerGpu.openGles
+  static String _gpuApi() => VectorRasterizer.openGles
       ? 'GLES'
       : switch (defaultTargetPlatform) {
           TargetPlatform.iOS || TargetPlatform.macOS => 'Metal',
@@ -149,7 +151,7 @@ enum SvgRenderer(final String label) {
   /// renderer runs, which it doesn't on the web or without Impeller.
   bool get supported => switch (this) {
     rasterizer || rasterizerAtlas =>
-      RasterizerGpu.of(gpu).support == RasterizerSupport.supported,
+      VectorRasterizer.of(gpu).support == VectorRasterizerSupport.supported,
     rasterizerCanvas || flameSvg => true,
   };
 
@@ -157,7 +159,7 @@ enum SvgRenderer(final String label) {
   /// so that its games draw with the canvas renderer.
   bool get timedOut =>
       _gpus.contains(this) &&
-      RasterizerGpu.of(gpu).support == RasterizerSupport.warmUpTimeout;
+      VectorRasterizer.of(gpu).support == VectorRasterizerSupport.warmUpTimeout;
 }
 
 /// How flame_svg's cache keys its images.
@@ -236,11 +238,11 @@ mixin ExampleSvgs<W extends World> on StoryGame<W> {
       ui.Paint()..color = ui.Color.fromRGBO(255, 255, 255, opacity);
 }
 
-/// A game that flame_rasterizer draws with [renderer]'s GPU renderer where
-/// it's supported, and with the canvas renderer otherwise.
+/// A game that flame_vector_rasterizer draws with [renderer]'s GPU renderer
+/// where it's supported, and with the canvas renderer otherwise.
 ///
 /// [forceCanvas] picks the canvas renderer everywhere. The game's class sets
-/// `RasterizerGpu.forceCanvas` from it in its constructor, before the game's
+/// `VectorRasterizer.forceCanvas` from it in its constructor, before the game's
 /// renderer and its SVGs' imports exist, so that they all use the same
 /// backend. The status names the renderer that draws and shows its numbers.
 mixin ExampleRasterizer<W extends World> on StoryGame<W>, HasRasterizer<W> {
@@ -253,7 +255,7 @@ mixin ExampleRasterizer<W extends World> on StoryGame<W>, HasRasterizer<W> {
   bool get forceCanvas => renderer == SvgRenderer.rasterizerCanvas;
 
   @override
-  RasterizerBackend get rasterizerGpu => renderer.gpu;
+  VectorRasterizerBackend get rasterizerGpu => renderer.gpu;
 
   /// Loads the game while its renderer is created, and completes when both
   /// are done, so that the story's spinner shows until then.
@@ -273,15 +275,15 @@ mixin ExampleRasterizer<W extends World> on StoryGame<W>, HasRasterizer<W> {
   /// GPU renderer doesn't run.
   @override
   String get rendererText {
-    final gpu = RasterizerGpu.of(rasterizerGpu);
+    final gpu = VectorRasterizer.of(rasterizerGpu);
     final backend = rasterizer?.backend ?? gpu.backend;
-    if (backend != RasterizerBackend.canvas || forceCanvas) {
+    if (backend != VectorRasterizerBackend.canvas || forceCanvas) {
       return renderer.text;
     }
     return 'Canvas (${gpu.support.name})';
   }
 
-  /// The number of the frame's runs (see [RasterizerCanvas]) and entries.
+  /// The number of the frame's runs (see [VectorRasterizerCanvas]) and entries.
   ///
   /// With a GPU renderer, it adds the number of atlas pages, or of the mesh
   /// renderer's targets, and their memory. It also adds the frame's CPU,
@@ -295,11 +297,11 @@ mixin ExampleRasterizer<W extends World> on StoryGame<W>, HasRasterizer<W> {
     }
     final runs = frame.runs.length;
     yield '$runs run${runs == 1 ? '' : 's'}, ${frame.entryCount} entries';
-    if (current.backend == RasterizerBackend.canvas) {
+    if (current.backend == VectorRasterizerBackend.canvas) {
       return;
     }
     final pages = frame.pageSizes.length;
-    final what = current.backend == RasterizerBackend.mesh
+    final what = current.backend == VectorRasterizerBackend.mesh
         ? 'target'
         : 'atlas page';
     yield '$pages $what${pages == 1 ? '' : 's'}, '
@@ -314,9 +316,8 @@ mixin ExampleRasterizer<W extends World> on StoryGame<W>, HasRasterizer<W> {
 mixin RasterizerSvgs<W extends World> on ExampleSvgs<W>, ExampleRasterizer<W> {
   /// The game's own asset cache.
   ///
-  /// `Flame.assets` would keep an SVG's file as the first game read it: as
-  /// bytes for flame_rasterizer, or as a string for flame_svg. It would then
-  /// fail when the other package reads the file.
+  /// `Flame.assets` would keep each SVG's file for the app's lifetime. This
+  /// cache goes with the game, as the renderer's SVGs do.
   final _assets = AssetsCache();
 
   /// The SVGs that it loaded and hasn't freed.

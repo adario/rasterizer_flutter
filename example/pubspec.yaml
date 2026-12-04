@@ -1,6 +1,5 @@
 name: flame_rasterizer_example
-resolution: workspace
-description: "flame_rasterizer's example: its SVGs against flame_svg's, in Flame and Forge2D games, in a Widgetbook."
+description: "flame_vector_rasterizer's example: its SVGs against flame_svg's, in Flame and Forge2D games, in a Widgetbook."
 publish_to: 'none'
 version: 0.1.0+1
 
@@ -8,14 +7,19 @@ environment:
   sdk: ^3.13.7
 
 # flame, flame_audio, flame_forge2d and flame_svg come from Flame's main,
-# through the workspace's dependency overrides (the root pubspec.yaml).
+# through the dependency overrides below. vector_rasterizer comes from pub.dev,
+# through flame_vector_rasterizer.
 dependencies:
   flame: ^2.0.0-dev.1
   flame_audio: ^2.13.0-dev.1
   flame_forge2d: ^0.21.0-dev.1
-  flame_rasterizer:
-    path: ../
   flame_svg: ^3.0.0-dev.1
+  # From the branch of Flame PR #4289, until it's merged.
+  flame_vector_rasterizer:
+    git:
+      url: https://github.com/adario/flame
+      path: packages/flame_vector_rasterizer
+      ref: feat/flame-rasterizer
   flutter:
     sdk: flutter
   url_launcher: ^6.3.3
@@ -41,3 +45,34 @@ flutter:
     - assets/svgs/wireframe/
   shaders:
     - shaders/glow.frag
+
+# Flame's main, which flame_vector_rasterizer asks for as flame ^2.0.0-dev.1,
+# with its lints, flame_lint ^1.5.0-dev.1, and flame_audio, flame_forge2d and
+# flame_svg. Remove these once flame 2.0, flame_lint 1.5, flame_audio 2.13,
+# flame_forge2d 0.21 and flame_svg 3.0 are on pub.dev.
+dependency_overrides:
+  flame:
+    git:
+      url: https://github.com/flame-engine/flame
+      path: packages/flame
+      ref: main
+  flame_audio:
+    git:
+      url: https://github.com/flame-engine/flame
+      path: packages/flame_audio
+      ref: main
+  flame_forge2d:
+    git:
+      url: https://github.com/flame-engine/flame
+      path: packages/flame_forge2d
+      ref: main
+  flame_lint:
+    git:
+      url: https://github.com/flame-engine/flame
+      path: packages/flame_lint
+      ref: main
+  flame_svg:
+    git:
+      url: https://github.com/flame-engine/flame
+      path: packages/flame_svg
+      ref: main

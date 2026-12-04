@@ -1,7 +1,7 @@
-// Checks the Tube Runner prototype headlessly, with flame_rasterizer's canvas
-// renderer and with Flame's PathComponent: the endless tube's rings and what
-// they hide, that the ship flies and moves round the tube, the enemies, the
-// shots and the stars, and that a new renderer's game goes on from the old
+// Checks the Tube Runner prototype headlessly, with flame_vector_rasterizer's
+// canvas renderer and with Flame's PathComponent: the endless tube's rings and
+// what they hide, that the ship flies and moves round the tube, the enemies,
+// the shots and the stars, and that a new renderer's game goes on from the old
 // one's.
 import 'dart:math' as math;
 

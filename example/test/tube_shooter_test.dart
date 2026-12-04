@@ -1,15 +1,14 @@
-// Checks the Tube Shooter example headlessly, with flame_rasterizer's canvas
-// renderer and with Flame's PathComponent. It covers the tube's geometry, the
-// ship, the shots, the enemies, the stars, the glow, the game's states and
-// texts, that a new renderer's game goes on from the old one's, and that no
-// path falls back from the renderer in a whole game.
+// Checks the Tube Shooter example headlessly, with flame_vector_rasterizer's
+// canvas renderer and with Flame's PathComponent. It covers the tube's
+// geometry, the ship, the shots, the enemies, the stars, the glow, the game's
+// states and texts, that a new renderer's game goes on from the old one's, and
+// that no path falls back from the renderer in a whole game.
 import 'dart:math' as math;
 import 'dart:typed_data';
 import 'dart:ui' as ui;
 
 import 'package:flame/components.dart';
 import 'package:flame/game.dart';
-import 'package:flame_rasterizer/flame_rasterizer.dart';
 import 'package:flame_rasterizer_example/commons/example_game.dart';
 import 'package:flame_rasterizer_example/commons/game_story.dart';
 import 'package:flame_rasterizer_example/commons/material.dart';
@@ -34,6 +33,7 @@ import 'package:flame_rasterizer_example/stories/games/tube_shooter/tube.dart';
 import 'package:flame_rasterizer_example/stories/games/tube_shooter/tube_glow.dart';
 import 'package:flame_rasterizer_example/stories/games/tube_shooter/tube_host.dart';
 import 'package:flame_rasterizer_example/stories/games/tube_shooter/tube_shooter_example.dart';
+import 'package:flame_vector_rasterizer/flame_vector_rasterizer.dart';
 import 'package:flutter/foundation.dart'
     show TargetPlatform, debugDefaultTargetPlatformOverride;
 import 'package:flutter/services.dart';
@@ -152,7 +152,8 @@ Future<void> beginLevel(
   expect(game.shooter.state, TubeState.play);
 }
 
-/// Pumps the game with flame_rasterizer, and begins its level once zoomed in.
+/// Pumps the game with flame_vector_rasterizer, and begins its level once
+/// zoomed in.
 ///
 /// It turns spawning off, so that no enemy comes and a test adds its own.
 Future<TubeShooterExample> playing(
@@ -2267,9 +2268,9 @@ void main() {
           firstLevel: index,
         ) as RasterizerTubeShooterExample;
         // Headless, with no GPU, the canvas renderer draws. Since
-        // RasterizerScene.canDraw decides the same way for every renderer, a
-        // path that would fall back on a GPU falls back here too.
-        final watch = FallbackWatch(game, RasterizerBackend.canvas);
+        // VectorRasterizerScene.canDraw decides the same way for every
+        // renderer, a path that would fall back on a GPU falls back here too.
+        final watch = FallbackWatch(game, VectorRasterizerBackend.canvas);
         await playWholeGame(
           tester,
           game,
@@ -2296,12 +2297,12 @@ void main() {
         tester,
         SvgRenderer.rasterizer,
       ) as RasterizerTubeShooterExample;
-      final watch = FallbackWatch(game, RasterizerBackend.mesh);
+      final watch = FallbackWatch(game, VectorRasterizerBackend.mesh);
       await pumpFrames(tester, 2);
       expect(watch.problems, contains('zoom: the canvas renderer'));
       watch.stop();
 
-      final hairline = FallbackWatch(game, RasterizerBackend.canvas);
+      final hairline = FallbackWatch(game, VectorRasterizerBackend.canvas);
       await pumpFrames(tester, 2);
       expect(hairline.problems, isEmpty);
       game.shooter.tubeGroup.add(
