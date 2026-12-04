@@ -86,18 +86,19 @@ abstract class RevolutePinballExample({
 
   static const description = '''
     A pinball with the bodies of Revolute Joint Svgs. A key or a tap starts
-    the game and drops 10 bodies over a wheel. When each of them is in a
+    the game and drops 12 bodies over a wheel. When each of them is in a
     bucket, has drained, or is at rest, the wheel turns the other way, amber
-    until it reaches full speed, and the next 10 drop. Left, A or Left Shift
+    until it reaches full speed, and the next drop comes with 2 more bodies,
+    up to 32. Left, A or Left Shift
     flips the left flipper, and Right, D or Right Shift the right one. So
     does a touch in the left or right half of the bottom third. On a Steam
     Deck, Steam Input can bind the triggers to the Shift keys. A body scores
     one time, when it comes to rest in a bucket: the bigger the body and the
     fuller the bucket, the more it scores. Each drained body takes energy by
-    its area. When the energy runs out, the game is over, and the table keeps
-    moving with no flippers, drops or scores. A full bucket gives back the
-    energy its bodies would take if drained, empties, and kicks the bodies
-    in the other bucket up and out. The Drops knob picks the bodies of the
+    its area, and at least 0.5%. When the energy runs out, the game is over,
+    and the table keeps moving with no flippers, drops or scores. A full
+    bucket gives back energy by the area of its bodies, empties, and kicks
+    the bodies in the other bucket up and out. The Drops knob picks the bodies of the
     next drops: mixed, only balls or only SVGs. The Sound knob turns the
     sounds on and off.
   ''';
@@ -155,7 +156,11 @@ abstract class RevolutePinballExample({
     LogicalKeyboardKey.fn,
   };
 
-  static const _dropped = 10;
+  /// The bodies of the next drop: [_firstDrop] in the first, and 2 more in
+  /// each next one, up to [_maxDrop].
+  static const _firstDrop = 12;
+  static const _maxDrop = 32;
+  int get _dropped => math.min(_firstDrop + 2 * _drops, _maxDrop);
   static const _maxBodies = 200;
 
   /// How long a body must stay below [_restSpeed] to be at rest, in seconds.
@@ -163,9 +168,11 @@ abstract class RevolutePinballExample({
   static const _restSpeed = 0.5;
 
   /// The game ends when [drainedArea] reaches [_drainShare] of the arena's
-  /// area. Each drained body adds [_drainCost] times its area to it.
+  /// area. Each drained body adds [_drainCost] times its area to it, or
+  /// [_minDrain] of the energy if more.
   static const _drainShare = 0.1;
   static const _drainCost = 2.0;
+  static const _minDrain = 0.005;
 
   static const _hudCap = 12.0;
 
@@ -672,12 +679,13 @@ abstract class RevolutePinballExample({
     if (!isLoaded) {
       return;
     }
+    final count = _dropped;
     _drops++;
     _sinceDrop = 0;
     final spawn = Vector2(0, _arena.top + 0.1 * _arena.height);
     final ballsFirst = random.nextBool();
     final bodies = [
-      for (var i = 0; i < _dropped; i++)
+      for (var i = 0; i < count; i++)
         if (switch (drops) {
           PinballDrops.mixed => i.isEven == ballsFirst,
           PinballDrops.balls => true,
@@ -791,8 +799,10 @@ abstract class RevolutePinballExample({
       // After the game is over, drained bodies take no energy and make no
       // sound.
       if (!_over) {
-        drainedArea +=
-            _drainCost * gone.fold(0.0, (sum, body) => sum + area(body));
+        final least = _minDrain * _drainShare * _arena.width * _arena.height;
+        for (final body in gone) {
+          drainedArea += math.max(_drainCost * area(body), least);
+        }
         play(PinballSound.drain);
       }
       removeBodies(gone);

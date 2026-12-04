@@ -94,7 +94,7 @@ void main() {
     });
   }
 
-  testWidgets('a key starts the game, and drops 10 bodies, but not a '
+  testWidgets('a key starts the game, and drops 12 bodies, but not a '
       "modifier, which goes on to the app, as do the key's release", (
     tester,
   ) async {
@@ -114,7 +114,7 @@ void main() {
     await pumpFrames(tester, 30);
     expect(textsOf(game), isNot(contains('READY')));
     expect(textsOf(game), contains('DROP 1'));
-    expect(bodiesOf(game), 10);
+    expect(bodiesOf(game), 12);
     await tester.pumpWidget(const SizedBox());
   });
 
