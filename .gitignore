@@ -19,6 +19,6 @@ GeneratedPluginRegistrant.*
 __MACOSX/
 local.properties
 
-# The pub workspace's single lock file, at the root: as in Flame's repo, it isn't
-# kept, so each checkout resolves Flame's latest main.
+# Lock files aren't kept, as in Flame's repo, so each checkout resolves Flame's
+# latest main, and the example the latest flame_vector_rasterizer.
 pubspec.lock

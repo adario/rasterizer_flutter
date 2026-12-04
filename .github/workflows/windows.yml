@@ -1,24 +1,18 @@
-name: Build the examples for Windows
+name: Build the example for Windows
 
-# Only changes that can break the Windows build: native code, the build hook,
-# the shaders it compiles, dependencies, the runners and this workflow.
+# Only changes that can break the Windows build: dependencies, the runner and
+# this workflow.
 on:
   push:
     branches: [main]
     paths:
-      - 'rasterizer_gpu/src/**'
-      - 'rasterizer_gpu/hook/**'
-      - 'rasterizer_gpu/shaders/**'
-      - '**/pubspec.yaml'
-      - '*/example/windows/**'
+      - 'example/pubspec.yaml'
+      - 'example/windows/**'
       - '.github/workflows/windows.yml'
   pull_request:
     paths:
-      - 'rasterizer_gpu/src/**'
-      - 'rasterizer_gpu/hook/**'
-      - 'rasterizer_gpu/shaders/**'
-      - '**/pubspec.yaml'
-      - '*/example/windows/**'
+      - 'example/pubspec.yaml'
+      - 'example/windows/**'
       - '.github/workflows/windows.yml'
   workflow_dispatch:
 
@@ -32,14 +26,6 @@ concurrency:
 jobs:
   build:
     runs-on: windows-latest
-    strategy:
-      fail-fast: false
-      matrix:
-        include:
-          - name: rasterizer_gpu_example
-            path: rasterizer_gpu/example
-          - name: flame_rasterizer_example
-            path: flame_rasterizer/example
     steps:
       - uses: actions/checkout@v5
       - uses: subosito/flutter-action@v2
@@ -47,6 +33,6 @@ jobs:
           channel: stable
           flutter-version: 3.47.9
           cache: true
-      - name: Build ${{ matrix.name }}
-        working-directory: ${{ matrix.path }}
+      - name: Build the example
+        working-directory: example
         run: flutter build windows --release

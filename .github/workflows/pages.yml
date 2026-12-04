@@ -3,6 +3,9 @@ name: Deploy example to GitHub Pages
 on:
   push:
     branches: [main]
+    # The archive doesn't change the deployed example.
+    paths-ignore:
+      - 'archived/**'
   workflow_dispatch:
 
 permissions:
@@ -23,11 +26,11 @@ jobs:
           flutter-version: 3.47.9
           cache: true
       - name: Build the Flame example
-        working-directory: flame_rasterizer/example
+        working-directory: example
         run: flutter build web --release --base-href /rasterizer_flutter/
       - name: Push it to gh-pages
         env:
-          WEB: flame_rasterizer/example/build/web
+          WEB: example/build/web
         run: |
           touch "$WEB/.nojekyll"
           git config user.name 'github-actions[bot]'
